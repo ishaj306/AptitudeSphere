@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assessment Admin Portal</title>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #15803d;
+      --success-light: #f0fdf4;
+      --warning: #b45309;
+      --warning-light: #fffbeb;
+      --danger: #b91c1c;
+      --danger-light: #fef2f2;
+      --radius: 6px;
+      --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--background); color: var(--text-primary);
+      line-height: 1.5; padding: 16px; min-height: 100vh;
+    }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .top-nav {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface); padding: 12px 20px; border-radius: var(--radius);
+      border: 1px solid var(--border-light); margin-bottom: 20px; box-shadow: var(--shadow-sm);
+    }
+    .brand-title { font-weight: 700; font-size: 1.05rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .card {
+      background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light); padding: 24px; margin-bottom: 20px;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
+    h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; }
+    h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; }
+    .subtitle { color: var(--text-secondary); margin-bottom: 20px; font-size: 0.9rem; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
+    select, input[type="text"], input[type="number"], input[type="password"], button { font-family: inherit; font-size: 0.95rem; border-radius: var(--radius); }
+    select, input[type="text"], input[type="number"], input[type="password"] {
+      width: 100%; padding: 10px 14px; border: 1px solid var(--border);
+      background-color: #fff; color: var(--text-primary); outline: none; transition: border-color 0.2s;
+    }
+    select:focus, input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.15); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 20px; font-weight: 600; font-size: 0.9rem; border: 1px solid transparent;
+      border-radius: var(--radius); cursor: pointer; transition: background-color 0.15s, border-color 0.15s;
+      min-height: 44px; text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background-color: var(--primary); color: white; }
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+    .btn-success { background-color: var(--success); color: white; }
+    .btn-danger { background-color: var(--danger); color: white; }
+    .btn-outline { background-color: transparent; border-color: var(--border); color: var(--text-primary); }
+    .btn-outline:hover:not(:disabled) { background-color: var(--surface-muted); }
+    .rules-box { background-color: var(--warning-light); border-left: 4px solid var(--warning); padding: 16px; border-radius: 0 var(--radius) var(--radius) 0; margin-bottom: 24px; }
+    .rules-box h4 { color: #92400e; margin-bottom: 6px; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+    .admin-subnav { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; overflow-x: auto; }
+    .admin-tab-btn { padding: 6px 14px; background: var(--surface-muted); border: 1px solid var(--border-light); border-radius: var(--radius); font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--text-secondary); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+    .admin-tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .admin-sec { display: none; }
+    .admin-sec.active { display: block; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .metric-card { background: var(--surface); padding: 16px; border-radius: var(--radius); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); }
+    .metric-card .num { font-size: 1.75rem; font-weight: 800; color: var(--primary); }
+    .metric-card .title { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .table-container { overflow-x: auto; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid var(--border-light); }
+    th { background: var(--surface-muted); font-weight: 700; color: var(--text-secondary); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
+    tr:hover { background: #f8fafc; }
+    .badge-status { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+    .status-completed { background: var(--success-light); color: var(--success); border: 1px solid #86efac; }
+    .status-auto { background: var(--danger-light); color: var(--danger); border: 1px solid #fca5a5; }
+    .status-progress { background: var(--warning-light); color: var(--warning); border: 1px solid #fde68a; }
+    .status-pending { background: var(--surface-muted); color: var(--text-secondary); border: 1px solid var(--border-light); }
+    .controls-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; align-items: center; justify-content: space-between; }
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-group select, .filter-group input { max-width: 200px; padding: 6px 10px; font-size: 0.85rem; }
+    .spinner { border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; width: 16px; height: 16px; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Login gate */
+    .login-wrap { max-width: 420px; margin: 60px auto; }
+    .import-card { border: 1px solid var(--border-light); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; background: var(--surface-muted); }
+    .import-card h3 { display: flex; align-items: center; gap: 8px; }
+    .status-msg { margin-top: 10px; font-weight: 600; font-size: 0.9rem; }
+    .hint { font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ==================== TOP NAV ==================== -->
+  <div class="top-nav">
+    <div class="brand-title">
+      <i data-lucide="shield-check"></i> Assessment Admin Portal
+    </div>
+    <button id="logoutBtn" class="btn btn-outline" style="display:none;" onclick="AdminAuth.logout()">
+      <i data-lucide="log-out"></i> Lock
+    </button>
+  </div>
+
+  <!-- ==================== LOGIN GATE ==================== -->
+  <div id="loginView" class="login-wrap">
+    <div class="card">
+      <h2><i data-lucide="lock"></i> Administrator Sign In</h2>
+      <p class="subtitle">This portal is restricted to staff. Enter the admin key to continue.</p>
+      <div class="form-group">
+        <label for="adminKeyInput">Admin Key</label>
+        <input type="password" id="adminKeyInput" placeholder="Enter admin key" onkeyup="if(event.key==='Enter')AdminAuth.login()">
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="AdminAuth.login()">
+        <i data-lucide="log-in"></i> Unlock Dashboard
+      </button>
+      <div id="loginStatus" class="status-msg" style="color: var(--danger);"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DASHBOARD ==================== -->
+  <div id="adminContainer" style="display: none;">
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <h2>Administrator Portal</h2>
+          <p class="subtitle" style="margin-bottom: 0;">Live evaluation analytics and Google Sheets dataset monitoring</p>
+        </div>
+        <button class="btn btn-outline" onclick="AdminController.fetchData()">
+          <i data-lucide="refresh-cw"></i> Refresh Data
+        </button>
+      </div>
+
+      <div class="admin-subnav">
+        <button class="admin-tab-btn active" onclick="AdminController.switchSubTab('dashboard')"><i data-lucide="layout-dashboard"></i> Dashboard</button>
+        <button class="admin-tab-btn" onclick="AdminController.switchSubTab('results')"><i data-lucide="chart-column-increasing"></i> Results Log</button>
+        <button class="admin-tab-btn" onclick="AdminController.switchSubTab('roster')"><i data-lucide="users"></i> Student Roster</button>
+        <button class="admin-tab-btn" onclick="AdminController.switchSubTab('bank')"><i data-lucide="file-question"></i> Question Bank</button>
+        <button class="admin-tab-btn" onclick="AdminController.switchSubTab('data')"><i data-lucide="table"></i> Excel Import/Export</button>
+        <button class="admin-tab-btn" onclick="AdminController.switchSubTab('settings')"><i data-lucide="settings"></i> Configuration</button>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div id="admSecDashboard" class="admin-sec active">
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="title">Active Students</div><div class="num" id="admMetricTotalStudents">0</div></div>
+          <div class="metric-card"><div class="title">Completed Tests</div><div class="num" id="admMetricCompleted" style="color: var(--success);">0</div></div>
+          <div class="metric-card"><div class="title">In Progress</div><div class="num" id="admMetricInProgress" style="color: var(--warning);">0</div></div>
+          <div class="metric-card"><div class="title">Pending Students</div><div class="num" id="admMetricPending" style="color: var(--text-secondary);">0</div></div>
+          <div class="metric-card"><div class="title">Average Score</div><div class="num" id="admMetricAvgScore">0%</div></div>
+          <div class="metric-card"><div class="title">Completion Rate</div><div class="num" id="admMetricCompletionRate">0%</div></div>
+          <div class="metric-card"><div class="title">Warnings Recorded</div><div class="num" id="admMetricWarnings" style="color: var(--warning);">0</div></div>
+          <div class="metric-card"><div class="title">Auto-Submitted</div><div class="num" id="admMetricAutoSubmitted" style="color: var(--danger);">0</div></div>
+          <div class="metric-card"><div class="title">Time Expired</div><div class="num" id="admMetricTimeExpired">0</div></div>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div id="admSecResults" class="admin-sec">
+        <div class="controls-bar">
+          <div class="filter-group">
+            <input type="text" id="admSearchInput" placeholder="Search student, ID, session..." onkeyup="AdminController.renderResultsTable()">
+            <select id="admStatusFilter" onchange="AdminController.renderResultsTable()">
+              <option value="ALL">All Statuses</option>
+              <option value="Submitted">Submitted</option>
+              <option value="Auto Submitted">Auto Submitted</option>
+            </select>
+            <select id="admSortSelect" onchange="AdminController.renderResultsTable()">
+              <option value="SCORE_DESC">Sort: Highest Score</option>
+              <option value="SCORE_ASC">Sort: Lowest Score</option>
+              <option value="NAME_ASC">Sort: Student Name (A-Z)</option>
+              <option value="TIME_DESC">Sort: Latest Submission</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="AdminController.exportCSV()"><i data-lucide="download"></i> CSV</button>
+            <button id="xlsxExportBtn" class="btn btn-success" onclick="AdminController.exportXlsx()"><i data-lucide="file-spreadsheet"></i> Export Excel (.xlsx)</button>
+          </div>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Student</th><th>Student ID</th><th>Score</th><th>Percentage</th><th>Warnings</th><th>Status</th><th>Reason</th><th>Session ID</th><th>Timestamp</th></tr>
+            </thead>
+            <tbody id="admResultsTbody">
+              <tr><td colspan="9" style="text-align: center; color: var(--text-secondary);">Loading evaluation records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ROSTER -->
+      <div id="admSecRoster" class="admin-sec">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Student Name</th><th>Student ID</th><th>Class</th><th>Status</th><th>Score</th><th>Warnings</th><th>Session ID</th></tr>
+            </thead>
+            <tbody id="admRosterTbody">
+              <tr><td colspan="7" style="text-align: center; color: var(--text-secondary);">Loading roster status...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BANK -->
+      <div id="admSecBank" class="admin-sec">
+        <div id="bankAlertBox" style="display: none;" class="rules-box">
+          <h4 style="color: var(--danger);"><i data-lucide="circle-alert"></i> Question Bank Warning</h4>
+          <div id="bankAlertText"></div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="title">Total Bank Questions</div><div class="num" id="bankTotal">0</div></div>
+          <div class="metric-card"><div class="title">Required Per Test</div><div class="num" id="bankRequired">20</div></div>
+          <div class="metric-card"><div class="title">Bank Validation Status</div><div class="num" id="bankStatus" style="font-size: 1.1rem;">Valid</div></div>
+        </div>
+      </div>
+
+      <!-- DATA IMPORT / EXPORT -->
+      <div id="admSecData" class="admin-sec">
+        <div class="rules-box">
+          <h4><i data-lucide="info"></i> Excel Data Management</h4>
+          <div style="font-size:0.85rem; color:#78350f;">
+            Upload an <strong>.xlsx</strong> file to replace the Questions or Students list, or export all results to Excel.
+            The uploaded sheet's first tab is read; column headers must match the schema below.
+          </div>
+        </div>
+
+        <div class="import-card">
+          <h3><i data-lucide="file-question"></i> Import Questions (.xlsx)</h3>
+          <p class="hint">Required columns: ID, Category, Difficulty, Question, Option A, Option B, Option C, Option D, Correct Answer, Active (Active optional; defaults TRUE). This replaces all existing questions.</p>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px;">
+            <input type="file" id="questionsFile" accept=".xlsx" style="max-width:340px;">
+            <button class="btn btn-primary" onclick="AdminController.importExcel('Questions','questionsFile','questionsImportStatus')"><i data-lucide="upload"></i> Import Questions</button>
+          </div>
+          <div id="questionsImportStatus" class="status-msg"></div>
+        </div>
+
+        <div class="import-card">
+          <h3><i data-lucide="users"></i> Import Students (.xlsx)</h3>
+          <p class="hint">Required columns: Student ID, Student Name, Class, Active (Active optional; defaults TRUE). This replaces all existing students.</p>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px;">
+            <input type="file" id="studentsFile" accept=".xlsx" style="max-width:340px;">
+            <button class="btn btn-primary" onclick="AdminController.importExcel('Students','studentsFile','studentsImportStatus')"><i data-lucide="upload"></i> Import Students</button>
+          </div>
+          <div id="studentsImportStatus" class="status-msg"></div>
+        </div>
+
+        <div class="import-card">
+          <h3><i data-lucide="download"></i> Export Results (.xlsx)</h3>
+          <p class="hint">Download every completed result as a native Excel workbook.</p>
+          <div style="margin-top:10px;">
+            <button id="xlsxExportBtn2" class="btn btn-success" onclick="AdminController.exportXlsx()"><i data-lucide="file-spreadsheet"></i> Export Results to Excel</button>
+          </div>
+          <div id="xlsxExportStatus" class="status-msg"></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="admSecSettings" class="admin-sec">
+        <div style="max-width: 480px;">
+          <div class="form-group"><label for="setQuestions">Questions Per Test Attempt:</label><input type="number" id="setQuestions" min="1" max="100" value="20"></div>
+          <div class="form-group"><label for="setDuration">Test Duration (Minutes):</label><input type="number" id="setDuration" min="1" max="180" value="20"></div>
+          <div class="form-group"><label for="setWarnings">Max Violation Warnings Allowed:</label><input type="number" id="setWarnings" min="0" max="10" value="3"></div>
+          <div class="form-group"><label for="setMarks">Marks Awarded Per Correct Choice:</label><input type="number" id="setMarks" min="1" value="1"></div>
+          <div class="form-group"><label for="setNegative">Deduction Per Wrong Choice:</label><input type="number" id="setNegative" min="0" value="0"></div>
+          <button class="btn btn-primary" onclick="AdminController.saveSettings()"><i data-lucide="save"></i> Save Configuration</button>
+          <div id="setSaveStatus" class="status-msg"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function refreshIcons() {
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+      setTimeout(function() { lucide.createIcons(); }, 50);
+    }
+  }
+  function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  var HAS_BACKEND = (typeof google !== 'undefined' && google.script && google.script.run);
+
+  // ---------- Authentication ----------
+  var AdminAuth = {
+    key: null,
+    login: function() {
+      var input = document.getElementById('adminKeyInput').value.trim();
+      var status = document.getElementById('loginStatus');
+      if (!input) { status.textContent = 'Please enter the admin key.'; return; }
+      status.style.color = 'var(--text-secondary)';
+      status.textContent = 'Verifying...';
+
+      if (!HAS_BACKEND) { AdminAuth.onAuthorized(input); return; }
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            AdminAuth.onAuthorized(input);
+          } else {
+            status.style.color = 'var(--danger)';
+            status.textContent = (res && res.error) ? res.error.message : 'Incorrect admin key.';
+          }
+        })
+        .withFailureHandler(function(err) {
+          status.style.color = 'var(--danger)';
+          status.textContent = 'Verification failed: ' + (err.message || 'Server error');
+        })
+        .apiVerifyAdmin(input);
+    },
+    onAuthorized: function(key) {
+      AdminAuth.key = key;
+      try { sessionStorage.setItem('adminKey', key); } catch (e) {}
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('adminContainer').style.display = 'block';
+      document.getElementById('logoutBtn').style.display = 'inline-flex';
+      AdminController.fetchData();
+      refreshIcons();
+    },
+    logout: function() {
+      AdminAuth.key = null;
+      try { sessionStorage.removeItem('adminKey'); } catch (e) {}
+      document.getElementById('adminContainer').style.display = 'none';
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('loginView').style.display = 'block';
+      document.getElementById('adminKeyInput').value = '';
+      document.getElementById('loginStatus').textContent = '';
+    }
+  };
+
+  // ---------- Admin Controller ----------
+  var AdminController = {
+    data: null,
+
+    fetchData: function() {
+      if (!HAS_BACKEND) {
+        setTimeout(function() {
+          AdminController.onDataLoaded({ success: true, data: {
+            metrics: { totalStudents: 60, started: 18, completed: 15, inProgress: 3, pending: 42, avgScorePercentage: 78.5, completionRate: 25, totalWarnings: 4, autoSubmitted: 1, timeExpired: 2 },
+            results: [
+              { studentId: 'STU001', studentName: 'Aarav Sharma', score: 16, total: 20, percentage: 80, warnings: 1, status: 'Submitted', submissionReason: 'NORMAL', sessionId: 'SESSION-8F72K9', timestamp: '2026-08-11T19:30:00Z' },
+              { studentId: 'STU002', studentName: 'Vivaan Patel', score: 12, total: 20, percentage: 60, warnings: 3, status: 'Auto Submitted', submissionReason: 'MAX_VIOLATIONS', sessionId: 'SESSION-9K12X3', timestamp: '2026-08-11T19:40:00Z' }
+            ],
+            studentStatusList: [
+              { studentId: 'STU001', name: 'Aarav Sharma', className: 'TYBSc CS', status: 'COMPLETED', score: '16 / 20', percentage: '80%', warnings: 1, sessionId: 'SESSION-8F72K9' },
+              { studentId: 'STU002', name: 'Vivaan Patel', className: 'TYBSc CS', status: 'AUTO_SUBMITTED', score: '12 / 20', percentage: '60%', warnings: 3, sessionId: 'SESSION-9K12X3' }
+            ],
+            questionBankStatus: { totalQuestions: 100, requiredPerTest: 20, isValid: true },
+            settings: { "Total Questions": 20, "Test Duration (minutes)": 20, "Max Warnings": 3, "Marks Per Question": 1, "Negative Marking": 0 }
+          }});
+        }, 300);
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(this.onDataLoaded.bind(this))
+        .withFailureHandler(this.onDataFailed.bind(this))
+        .apiGetAdminDashboard(AdminAuth.key);
+    },
+
+    onDataLoaded: function(res) {
+      if (res && res.success && res.data) {
+        this.data = res.data;
+        this.renderMetrics();
+        this.renderResultsTable();
+        this.renderStudentRosterTable();
+        this.renderBankStatus();
+        this.renderSettings();
+        refreshIcons();
+      } else if (res && res.error && res.error.code === 'UNAUTHORIZED') {
+        alert('Your admin session is no longer valid. Please sign in again.');
+        AdminAuth.logout();
+      }
+    },
+
+    onDataFailed: function(err) {
+      alert('Failed to load Admin Dashboard data: ' + (err.message || 'Server error'));
+    },
+
+    switchSubTab: function(tabName) {
+      document.querySelectorAll('.admin-tab-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.querySelectorAll('.admin-sec').forEach(function(s) { s.classList.remove('active'); });
+      var targetTab = document.querySelector('.admin-tab-btn[onclick*="' + tabName + '"]');
+      if (targetTab) targetTab.classList.add('active');
+      var map = { 'dashboard': 'admSecDashboard', 'results': 'admSecResults', 'roster': 'admSecRoster', 'bank': 'admSecBank', 'data': 'admSecData', 'settings': 'admSecSettings' };
+      var secId = map[tabName];
+      if (secId) document.getElementById(secId).classList.add('active');
+      refreshIcons();
+    },
+
+    renderMetrics: function() {
+      var m = this.data.metrics;
+      document.getElementById('admMetricTotalStudents').textContent = m.totalStudents;
+      document.getElementById('admMetricCompleted').textContent = m.completed;
+      document.getElementById('admMetricInProgress').textContent = m.inProgress;
+      document.getElementById('admMetricPending').textContent = m.pending;
+      document.getElementById('admMetricAvgScore').textContent = m.avgScorePercentage + '%';
+      document.getElementById('admMetricCompletionRate').textContent = m.completionRate + '%';
+      document.getElementById('admMetricWarnings').textContent = m.totalWarnings;
+      document.getElementById('admMetricAutoSubmitted').textContent = m.autoSubmitted;
+      document.getElementById('admMetricTimeExpired').textContent = m.timeExpired;
+    },
+
+    renderResultsTable: function() {
+      if (!this.data || !this.data.results) return;
+      var tbody = document.getElementById('admResultsTbody');
+      var search = document.getElementById('admSearchInput').value.toLowerCase().trim();
+      var statusFilter = document.getElementById('admStatusFilter').value;
+      var sort = document.getElementById('admSortSelect').value;
+
+      var filtered = this.data.results.filter(function(r) {
+        var matchSearch = !search ||
+          r.studentName.toLowerCase().indexOf(search) !== -1 ||
+          r.studentId.toLowerCase().indexOf(search) !== -1 ||
+          r.sessionId.toLowerCase().indexOf(search) !== -1;
+        var matchStatus = (statusFilter === 'ALL') || (r.status === statusFilter);
+        return matchSearch && matchStatus;
+      });
+
+      filtered.sort(function(a, b) {
+        if (sort === 'SCORE_DESC') return b.percentage - a.percentage;
+        if (sort === 'SCORE_ASC') return a.percentage - b.percentage;
+        if (sort === 'NAME_ASC') return a.studentName.localeCompare(b.studentName);
+        if (sort === 'TIME_DESC') return new Date(b.timestamp) - new Date(a.timestamp);
+        return 0;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-secondary);">No evaluation records match search/filter.</td></tr>';
+        return;
+      }
+      var html = '';
+      filtered.forEach(function(r) {
+        var statusBadge = r.status === 'Auto Submitted' ?
+          '<span class="badge-status status-auto">Auto Submitted</span>' :
+          '<span class="badge-status status-completed">Submitted</span>';
+        html += '<tr>' +
+          '<td><strong>' + escapeHtml(r.studentName) + '</strong></td>' +
+          '<td>' + escapeHtml(r.studentId) + '</td>' +
+          '<td><strong>' + r.score + ' / ' + r.total + '</strong></td>' +
+          '<td>' + r.percentage + '%</td>' +
+          '<td>' + r.warnings + '</td>' +
+          '<td>' + statusBadge + '</td>' +
+          '<td>' + escapeHtml(r.submissionReason || 'NORMAL') + '</td>' +
+          '<td><code>' + escapeHtml(r.sessionId) + '</code></td>' +
+          '<td>' + escapeHtml(r.timestamp ? new Date(r.timestamp).toLocaleString() : '-') + '</td>' +
+        '</tr>';
+      });
+      tbody.innerHTML = html;
+    },
+
+    renderStudentRosterTable: function() {
+      if (!this.data || !this.data.studentStatusList) return;
+      var tbody = document.getElementById('admRosterTbody');
+      var list = this.data.studentStatusList;
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">No roster data available.</td></tr>';
+        return;
+      }
+      var html = '';
+      list.forEach(function(s) {
+        var badge = '<span class="badge-status status-pending">Pending</span>';
+        if (s.status === 'COMPLETED') badge = '<span class="badge-status status-completed">Completed</span>';
+        if (s.status === 'AUTO_SUBMITTED') badge = '<span class="badge-status status-auto">Auto Submitted</span>';
+        if (s.status === 'IN_PROGRESS') badge = '<span class="badge-status status-progress">In Progress</span>';
+        html += '<tr>' +
+          '<td><strong>' + escapeHtml(s.name) + '</strong></td>' +
+          '<td>' + escapeHtml(s.studentId) + '</td>' +
+          '<td>' + escapeHtml(s.className || 'CS') + '</td>' +
+          '<td>' + badge + '</td>' +
+          '<td>' + (s.score || '-') + '</td>' +
+          '<td>' + (s.warnings !== undefined ? s.warnings : 0) + '</td>' +
+          '<td><code>' + (s.sessionId || '-') + '</code></td>' +
+        '</tr>';
+      });
+      tbody.innerHTML = html;
+    },
+
+    renderBankStatus: function() {
+      var b = this.data.questionBankStatus;
+      document.getElementById('bankTotal').textContent = b.totalQuestions;
+      document.getElementById('bankRequired').textContent = b.requiredPerTest;
+      var statusElem = document.getElementById('bankStatus');
+      var alertBox = document.getElementById('bankAlertBox');
+      var alertText = document.getElementById('bankAlertText');
+      if (b.isValid) {
+        statusElem.textContent = 'Valid (Sufficient Pool)';
+        statusElem.style.color = 'var(--success)';
+        alertBox.style.display = 'none';
+      } else {
+        statusElem.textContent = 'INSUFFICIENT QUESTIONS';
+        statusElem.style.color = 'var(--danger)';
+        alertBox.style.display = 'block';
+        alertText.textContent = 'Required per test: ' + b.requiredPerTest + ' questions, but only ' + b.totalQuestions + ' active questions are available.';
+      }
+    },
+
+    renderSettings: function() {
+      var s = this.data.settings;
+      document.getElementById('setQuestions').value = s["Total Questions"] || 20;
+      document.getElementById('setDuration').value = s["Test Duration (minutes)"] || 20;
+      document.getElementById('setWarnings').value = s["Max Warnings"] || 3;
+      document.getElementById('setMarks').value = s["Marks Per Question"] || 1;
+      document.getElementById('setNegative').value = s["Negative Marking"] || 0;
+    },
+
+    saveSettings: function() {
+      var payload = {
+        "Total Questions": Number(document.getElementById('setQuestions').value),
+        "Test Duration (minutes)": Number(document.getElementById('setDuration').value),
+        "Max Warnings": Number(document.getElementById('setWarnings').value),
+        "Marks Per Question": Number(document.getElementById('setMarks').value),
+        "Negative Marking": Number(document.getElementById('setNegative').value)
+      };
+      var statusDiv = document.getElementById('setSaveStatus');
+      statusDiv.style.color = 'var(--text-secondary)';
+      statusDiv.textContent = 'Saving settings configuration...';
+      if (!HAS_BACKEND) {
+        setTimeout(function() { statusDiv.style.color = 'var(--success)'; statusDiv.textContent = 'Mock Settings saved successfully!'; }, 300);
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.success) {
+            statusDiv.style.color = 'var(--success)';
+            statusDiv.textContent = 'Settings saved successfully!';
+            AdminController.fetchData();
+          } else {
+            statusDiv.style.color = 'var(--danger)';
+            statusDiv.textContent = 'Error: ' + (res.error ? res.error.message : 'Save failed');
+          }
+        })
+        .apiSaveSettings(payload, AdminAuth.key);
+    },
+
+    exportCSV: function() {
+      if (!this.data || !this.data.results || this.data.results.length === 0) {
+        alert('No evaluation records available to export.'); return;
+      }
+      var rows = [["Timestamp", "Student ID", "Student Name", "Score", "Total", "Percentage", "Start Time", "End Time", "Warnings", "Status", "Submission Reason", "Session ID"]];
+      this.data.results.forEach(function(r) {
+        rows.push([r.timestamp, r.studentId, '"' + (r.studentName || '').replace(/"/g, '""') + '"', r.score, r.total, r.percentage + '%', r.startTime, r.endTime, r.warnings, r.status, r.submissionReason || 'NORMAL', r.sessionId]);
+      });
+      var csvContent = "data:text/csv;charset=utf-8," + rows.map(function(e) { return e.join(","); }).join("\n");
+      var link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", "quiz-results-" + new Date().toISOString().split('T')[0] + ".csv");
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    },
+
+    exportXlsx: function() {
+      var status = document.getElementById('xlsxExportStatus');
+      var btns = [document.getElementById('xlsxExportBtn'), document.getElementById('xlsxExportBtn2')];
+      btns.forEach(function(b) { if (b) b.disabled = true; });
+      if (status) { status.style.color = 'var(--text-secondary)'; status.textContent = 'Building Excel workbook...'; }
+      if (!HAS_BACKEND) {
+        setTimeout(function() { btns.forEach(function(b){ if(b) b.disabled=false; }); if (status) { status.style.color='var(--warning)'; status.textContent='Excel export requires the deployed backend.'; } }, 400);
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btns.forEach(function(b){ if(b) b.disabled=false; });
+          if (res && res.success && res.data) {
+            downloadBase64(res.data.base64, res.data.fileName, res.data.mimeType);
+            if (status) { status.style.color = 'var(--success)'; status.textContent = 'Downloaded ' + res.data.fileName; }
+          } else {
+            if (status) { status.style.color = 'var(--danger)'; status.textContent = 'Export failed: ' + (res.error ? res.error.message : 'Unknown error'); }
+          }
+        })
+        .withFailureHandler(function(err) {
+          btns.forEach(function(b){ if(b) b.disabled=false; });
+          if (status) { status.style.color = 'var(--danger)'; status.textContent = 'Export failed: ' + (err.message || 'Server error'); }
+        })
+        .apiExportResultsXlsx(AdminAuth.key);
+    },
+
+    importExcel: function(targetType, fileInputId, statusId) {
+      var fileInput = document.getElementById(fileInputId);
+      var status = document.getElementById(statusId);
+      if (!fileInput.files || fileInput.files.length === 0) {
+        status.style.color = 'var(--danger)'; status.textContent = 'Please choose an .xlsx file first.'; return;
+      }
+      var file = fileInput.files[0];
+      if (!/\.xlsx$/i.test(file.name)) {
+        status.style.color = 'var(--danger)'; status.textContent = 'Only .xlsx files are supported.'; return;
+      }
+      if (!confirm('This will REPLACE all existing ' + targetType + ' with the uploaded file. Continue?')) return;
+
+      status.style.color = 'var(--text-secondary)'; status.textContent = 'Reading file...';
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var base64 = e.target.result.split(',')[1]; // strip data: prefix
+        status.textContent = 'Uploading and importing...';
+        if (!HAS_BACKEND) {
+          setTimeout(function() { status.style.color = 'var(--warning)'; status.textContent = 'Import requires the deployed backend.'; }, 400);
+          return;
+        }
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.success) {
+              status.style.color = 'var(--success)';
+              status.textContent = 'Imported ' + res.data.imported + ' ' + targetType + ' rows successfully.';
+              fileInput.value = '';
+              AdminController.fetchData();
+            } else {
+              status.style.color = 'var(--danger)';
+              status.textContent = 'Import failed: ' + (res.error ? res.error.message : 'Unknown error');
+            }
+          })
+          .withFailureHandler(function(err) {
+            status.style.color = 'var(--danger)';
+            status.textContent = 'Import failed: ' + (err.message || 'Server error');
+          })
+          .apiImportExcel(base64, targetType, AdminAuth.key);
+      };
+      reader.onerror = function() { status.style.color = 'var(--danger)'; status.textContent = 'Could not read the file.'; };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // ---------- helpers ----------
+  function downloadBase64(base64, fileName, mimeType) {
+    var byteChars = atob(base64);
+    var byteNumbers = new Array(byteChars.length);
+    for (var i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+    var blob = new Blob([new Uint8Array(byteNumbers)], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url; link.download = fileName;
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    // Resume an unlocked admin session within the same browser tab session.
+    try {
+      var saved = sessionStorage.getItem('adminKey');
+      if (saved) { AdminAuth.onAuthorized(saved); }
+    } catch (e) {}
+    refreshIcons();
+  });
+</script>
+</body>
+</html>

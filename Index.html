@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Assessment Platform</title>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- jsPDF for client-side result PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!--
+    DEVELOPER DOCUMENTATION:
+    "This system implements browser-level test-screen visibility monitoring.
+    It does not provide operating-system-level surveillance and cannot reliably
+    detect every phone call, notification, external application, second device,
+    screenshot, or other form of cheating."
+  -->
+  <style>
+    :root {
+      --background: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --primary: #1e3a8a; /* Academic Deep Navy */
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #15803d;
+      --success-light: #f0fdf4;
+      --warning: #b45309;
+      --warning-light: #fffbeb;
+      --danger: #b91c1c;
+      --danger-light: #fef2f2;
+      --radius: 6px;
+      --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--background);
+      color: var(--text-primary);
+      line-height: 1.5;
+      padding: 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* Top Navigation Header */
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-light);
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: 1px solid var(--border-light);
+      background: var(--surface-muted);
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+    }
+    .nav-tab-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    h1 { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+    h2 { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+    h3 { font-size: 1.05rem; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+
+    .subtitle {
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+    }
+
+    /* Form Controls */
+    .form-group { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    select, input[type="text"], input[type="number"], button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      border-radius: var(--radius);
+    }
+
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      background-color: #fff;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    select:focus, input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.15);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 20px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s;
+      min-height: 44px;
+      text-decoration: none;
+    }
+    .btn:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .btn-primary { background-color: var(--primary); color: white; }
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+    .btn-success { background-color: var(--success); color: white; }
+    .btn-danger { background-color: var(--danger); color: white; }
+    .btn-secondary { background-color: #64748b; color: white; }
+    .btn-outline { background-color: transparent; border-color: var(--border); color: var(--text-primary); }
+    .btn-outline:hover:not(:disabled) { background-color: var(--surface-muted); }
+    .btn-full { width: 100%; }
+
+    /* Test Information Badges */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .info-badge {
+      background: var(--surface-muted);
+      border: 1px solid var(--border-light);
+      padding: 12px;
+      border-radius: var(--radius);
+      text-align: center;
+    }
+    .info-badge .val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .info-badge .lbl {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Rules Callout */
+    .rules-box {
+      background-color: var(--warning-light);
+      border-left: 4px solid var(--warning);
+      padding: 16px;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      margin-bottom: 24px;
+    }
+    .rules-box h4 {
+      color: #92400e;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rules-box ul {
+      margin-left: 20px;
+      color: #78350f;
+      font-size: 0.85rem;
+    }
+
+    /* Quiz Header */
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--surface);
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+      margin-bottom: 20px;
+      position: sticky;
+      top: 10px;
+      z-index: 100;
+    }
+
+    .student-info-tag { font-weight: 600; font-size: 0.9rem; color: var(--text-primary); }
+    .header-widgets { display: flex; align-items: center; gap: 12px; }
+
+    .timer-widget {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 16px;
+      font-weight: 700; font-size: 1rem;
+      background: var(--surface-muted); color: var(--text-primary);
+      border: 1px solid var(--border-light);
+    }
+    .timer-widget.warning { background: var(--warning-light); color: var(--warning); border-color: #fde68a; }
+    .timer-widget.critical { background: var(--danger-light); color: var(--danger); border-color: #fca5a5; }
+
+    .warning-widget {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 16px;
+      font-weight: 600; font-size: 0.85rem;
+      background: var(--warning-light); color: var(--warning);
+      border: 1px solid #fde68a;
+    }
+
+    /* Quiz Layout */
+    .quiz-layout {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 20px;
+    }
+    @media (max-width: 800px) {
+      .quiz-layout { grid-template-columns: 1fr; }
+    }
+
+    .question-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-light);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .question-meta { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tag { font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; background: var(--surface-muted); font-weight: 600; color: var(--text-secondary); border: 1px solid var(--border-light); }
+    .tag-category { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .tag-difficulty { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
+
+    .question-text { font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; color: var(--text-primary); line-height: 1.6; }
+
+    /* Answer Option Cards */
+    .options-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+    .option-card {
+      display: flex; align-items: center; padding: 14px 16px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      cursor: pointer; transition: all 0.15s; background: #fff;
+    }
+    .option-card:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
+    .option-card:hover { border-color: #93c5fd; background-color: var(--primary-light); }
+    .option-card.selected { border-color: var(--primary); background-color: var(--primary-light); }
+
+    .option-indicator {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1;
+      margin-right: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: bold; color: transparent; flex-shrink: 0;
+    }
+    .option-card.selected .option-indicator { border-color: var(--primary); background-color: var(--primary); color: white; }
+    .option-text { font-size: 0.95rem; color: var(--text-primary); }
+    .nav-actions { display: flex; justify-content: space-between; gap: 12px; }
+
+    /* Question Navigator Palette */
+    .palette-card {
+      background: var(--surface); border-radius: var(--radius);
+      box-shadow: var(--shadow-sm); border: 1px solid var(--border-light);
+      padding: 20px; height: fit-content;
+    }
+    .palette-title { font-size: 0.85rem; font-weight: 700; margin-bottom: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
+    .palette-btn { aspect-ratio: 1; border: 1px solid var(--border); background: #fff; border-radius: 4px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.15s; }
+    .palette-btn:hover { border-color: var(--primary); }
+    .palette-btn.answered { background-color: var(--success-light); border-color: #86efac; color: #166534; }
+    .palette-btn.current { outline: 2px solid var(--primary); outline-offset: 1px; font-weight: 800; }
+
+    .palette-legend { display: flex; flex-direction: column; gap: 6px; font-size: 0.75rem; color: var(--text-secondary); border-top: 1px solid var(--border-light); padding-top: 12px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--border); }
+    .legend-dot.current { border-color: var(--primary); background: #fff; outline: 2px solid var(--primary); }
+    .legend-dot.answered { background: var(--success-light); border-color: #86efac; }
+    .legend-dot.unanswered { background: #fff; }
+
+    /* Modals */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); z-index: 1000; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(2px); }
+    .modal-overlay.active { display: flex; }
+    .modal-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-md); padding: 24px; max-width: 440px; width: 100%; }
+    .modal-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .modal-body { margin-bottom: 20px; color: var(--text-secondary); font-size: 0.9rem; }
+    .modal-stats { background: var(--surface-muted); padding: 12px; border-radius: var(--radius); margin: 12px 0; border: 1px solid var(--border-light); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .warning-modal-card { border-top: 4px solid var(--warning); }
+    .warning-modal-card.critical { border-top-color: var(--danger); }
+
+    /* Completion View */
+    .score-banner { background: var(--primary); color: white; padding: 28px 24px; border-radius: var(--radius); text-align: center; margin-bottom: 24px; }
+    .score-val { font-size: 3rem; font-weight: 800; line-height: 1; margin: 10px 0; }
+    .score-pct { font-size: 1.1rem; opacity: 0.95; }
+    .result-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .result-item { background: var(--surface-muted); padding: 14px; border-radius: var(--radius); border: 1px solid var(--border-light); }
+    .result-item .lbl { font-size: 0.8rem; color: var(--text-secondary); }
+    .result-item .val { font-size: 1rem; font-weight: 700; }
+    .retry-box { display: none; background: var(--danger-light); border: 1px solid #fca5a5; padding: 16px; border-radius: var(--radius); margin-bottom: 16px; }
+
+    /* Answer Review (post-submission) */
+    .review-section { margin-top: 8px; }
+    .review-item { border: 1px solid var(--border-light); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; background: var(--surface); }
+    .review-item.correct { border-left: 4px solid var(--success); }
+    .review-item.wrong { border-left: 4px solid var(--danger); }
+    .review-item.skipped { border-left: 4px solid var(--warning); }
+    .review-q { font-weight: 600; margin-bottom: 10px; color: var(--text-primary); }
+    .review-q .qnum { color: var(--text-secondary); font-weight: 700; margin-right: 6px; }
+    .review-opt { padding: 6px 10px; border-radius: 4px; margin-bottom: 5px; font-size: 0.9rem; border: 1px solid var(--border-light); display: flex; align-items: center; gap: 8px; }
+    .review-opt.opt-correct { background: var(--success-light); border-color: #86efac; color: #166534; font-weight: 600; }
+    .review-opt.opt-yourwrong { background: var(--danger-light); border-color: #fca5a5; color: #991b1b; font-weight: 600; }
+    .review-opt .opt-key { font-weight: 700; }
+    .review-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; margin-left: 6px; }
+    .review-tag-note { font-size: 0.78rem; margin-left: 6px; font-weight: 600; }
+
+    /* Admin View */
+    .admin-subnav { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; overflow-x: auto; }
+    .admin-tab-btn { padding: 6px 14px; background: var(--surface-muted); border: 1px solid var(--border-light); border-radius: var(--radius); font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--text-secondary); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+    .admin-tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    .admin-sec { display: none; }
+    .admin-sec.active { display: block; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .metric-card { background: var(--surface); padding: 16px; border-radius: var(--radius); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); }
+    .metric-card .num { font-size: 1.75rem; font-weight: 800; color: var(--primary); }
+    .metric-card .title { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Data Tables */
+    .table-container { overflow-x: auto; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid var(--border-light); }
+    th { background: var(--surface-muted); font-weight: 700; color: var(--text-secondary); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
+    tr:hover { background: #f8fafc; }
+
+    .badge-status { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+    .status-completed { background: var(--success-light); color: var(--success); border: 1px solid #86efac; }
+    .status-auto { background: var(--danger-light); color: var(--danger); border: 1px solid #fca5a5; }
+    .status-progress { background: var(--warning-light); color: var(--warning); border: 1px solid #fde68a; }
+    .status-pending { background: var(--surface-muted); color: var(--text-secondary); border: 1px solid var(--border-light); }
+
+    .controls-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; align-items: center; justify-content: space-between; }
+    .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-group select, .filter-group input { max-width: 200px; padding: 6px 10px; font-size: 0.85rem; }
+
+    .spinner { border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; width: 16px; height: 16px; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ==================== TOP NAVIGATION HEADER ==================== -->
+  <div class="top-nav">
+    <div class="brand-title">
+      <i data-lucide="graduation-cap"></i> Online Assessment Platform
+    </div>
+    <div class="nav-tabs">
+      <span class="nav-tab-btn active"><i data-lucide="user-check"></i> Candidate Assessment</span>
+    </div>
+  </div>
+
+  <!-- ==================== STUDENT MODE CONTAINER ==================== -->
+  <div id="studentContainer">
+
+    <!-- STATE 1: WELCOME VIEW -->
+    <div id="viewWelcome" class="view active">
+      <div class="card">
+        <h1>Academic Assessment</h1>
+        <p class="subtitle">Timed Evaluation & Integrity Platform</p>
+
+        <div class="info-grid">
+          <div class="info-badge">
+            <div class="val" id="cfgQuestions">20</div>
+            <div class="lbl">Questions</div>
+          </div>
+          <div class="info-badge">
+            <div class="val" id="cfgDuration">20</div>
+            <div class="lbl">Minutes</div>
+          </div>
+          <div class="info-badge">
+            <div class="val" id="cfgWarnings">3</div>
+            <div class="lbl">Max Warnings</div>
+          </div>
+        </div>
+
+        <div class="rules-box">
+          <h4><i data-lucide="triangle-alert" style="width: 18px; height: 18px;"></i> Important Assessment Rules</h4>
+          <ul>
+            <li>Select your identity from the roster dropdown list below.</li>
+            <li>Each candidate receives a randomized question set.</li>
+            <li><strong>Test Integrity Monitoring:</strong> Leaving or switching the test screen <em>may</em> count as a violation.</li>
+            <li>You are allowed up to <strong><span id="rulesMaxWarnings">3</span> violations</strong> before automatic submission.</li>
+            <li>Do not refresh or close your browser tab during the test attempt.</li>
+          </ul>
+        </div>
+
+        <div class="form-group">
+          <label for="studentSelect">Select Candidate Identity:</label>
+          <select id="studentSelect" disabled>
+            <option value="">-- Loading Student Roster... --</option>
+          </select>
+        </div>
+
+        <button id="startBtn" class="btn btn-primary btn-full" onclick="handleStartTest()" disabled>
+          <i data-lucide="play"></i> Start Assessment
+        </button>
+        
+        <div id="welcomeStatus" style="margin-top: 12px; font-weight: 600; text-align: center;"></div>
+      </div>
+    </div>
+
+    <!-- STATE 3: QUIZ ACTIVE VIEW -->
+    <div id="viewQuiz" class="view">
+      <div class="quiz-header">
+        <div>
+          <div class="student-info-tag" id="headerStudentName">Candidate Identity</div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary);" id="headerSessionId">SESSION-ID</div>
+        </div>
+        <div class="header-widgets">
+          <div class="warning-widget" id="headerWarningCount">
+            <i data-lucide="triangle-alert" style="width: 16px; height: 16px;"></i> Warnings: <span id="warningCountText">0/3</span>
+          </div>
+          <div class="timer-widget" id="timerDisplay">
+            <i data-lucide="clock" style="width: 18px; height: 18px;"></i> <span id="timerText">20:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="retry-box" id="retryBanner">
+        <div style="color: var(--danger); font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+          <i data-lucide="circle-x"></i> Connection / Submission Error
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;" id="retryErrorMsg">
+          Your answers are safely preserved. Click "Retry Submission" to submit your test.
+        </div>
+        <button class="btn btn-danger" onclick="executeSubmit('RETRY')">
+          <i data-lucide="refresh-cw"></i> Retry Submission Now
+        </button>
+      </div>
+
+      <div class="quiz-layout">
+        <div>
+          <div class="question-card">
+            <div class="question-meta">
+              <span class="tag tag-category" id="qCategory">Category</span>
+              <span class="tag tag-difficulty" id="qDifficulty">Difficulty</span>
+              <span class="tag" id="qPosition">Question 1 of 20</span>
+            </div>
+
+            <div class="question-text" id="qText">Question text will load here...</div>
+
+            <div class="options-grid" id="optionsGrid" role="radiogroup" aria-label="Answer options"></div>
+
+            <div class="nav-actions">
+              <button id="prevBtn" class="btn btn-outline" onclick="navigateQuestion(-1)">
+                <i data-lucide="chevron-left"></i> Previous
+              </button>
+              <button id="nextBtn" class="btn btn-primary" onclick="navigateQuestion(1)">
+                Next <i data-lucide="chevron-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="palette-card">
+          <div class="palette-title">Question Navigator</div>
+          <div class="palette-grid" id="paletteGrid"></div>
+
+          <div class="palette-legend">
+            <div class="legend-item"><div class="legend-dot current"></div> Current Question</div>
+            <div class="legend-item"><div class="legend-dot answered"></div> Answered</div>
+            <div class="legend-item"><div class="legend-dot unanswered"></div> Unanswered</div>
+          </div>
+
+          <button class="btn btn-success btn-full" style="margin-top: 20px;" onclick="openSubmitModal()">
+            <i data-lucide="send"></i> Submit Test
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATE 5: COMPLETED VIEW -->
+    <div id="viewCompleted" class="view">
+      <div class="card">
+        <div class="score-banner">
+          <div style="margin-bottom: 8px;"><i data-lucide="circle-check" style="width: 48px; height: 48px;"></i></div>
+          <h2>Assessment Completed</h2>
+          <div class="score-val" id="resScore">16 / 20</div>
+          <div class="score-pct" id="resPct">80% Marks Achieved</div>
+        </div>
+
+        <div class="result-details">
+          <div class="result-item"><div class="lbl">Candidate Name</div><div class="val" id="resStudentName">-</div></div>
+          <div class="result-item"><div class="lbl">Session ID</div><div class="val" id="resSessionId">-</div></div>
+          <div class="result-item"><div class="lbl">Submission Status</div><div class="val" id="resStatus">Submitted</div></div>
+          <div class="result-item"><div class="lbl">Recorded Warnings</div><div class="val" id="resWarnings">0</div></div>
+          <div class="result-item"><div class="lbl">Correct Answers</div><div class="val" id="resCorrect">-</div></div>
+          <div class="result-item"><div class="lbl">Unanswered</div><div class="val" id="resUnanswered">-</div></div>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 20px;">
+          <button id="downloadPdfBtn" class="btn btn-primary" onclick="downloadResultPdf()">
+            <i data-lucide="file-down"></i> Download Result Summary (PDF)
+          </button>
+        </div>
+
+        <h3 style="margin-bottom: 12px;"><i data-lucide="list-checks" style="width:18px;height:18px;"></i> Answer Review</h3>
+        <div id="reviewSection" class="review-section"></div>
+
+        <div style="text-align: center; color: var(--text-secondary); font-size: 0.85rem; margin-top: 16px;">
+          Your official submission record has been persisted in Google Sheets. You may download the PDF above, then close this browser tab.
+        </div>
+      </div>
+    </div>
+
+  </div> <!-- End Student Container -->
+
+
+</div>
+
+<!-- ==================== SUBMISSION CONFIRMATION MODAL ==================== -->
+<div class="modal-overlay" id="submitModal">
+  <div class="modal-card">
+    <div class="modal-title">
+      <i data-lucide="help-circle" style="color: var(--primary);"></i> Confirm Test Submission
+    </div>
+    <div class="modal-body">
+      Are you sure you want to finalize and submit your assessment now?
+      
+      <div class="modal-stats">
+        <div><strong>Answered:</strong> <span id="modalAnsweredCount">0</span> / <span id="modalTotalCount">20</span></div>
+        <div><strong>Unanswered:</strong> <span id="modalUnansweredCount" style="color: var(--danger); font-weight: bold;">0</span></div>
+      </div>
+
+      <div id="modalWarningText" style="color: var(--warning); font-size: 0.85rem; font-weight: 600;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeSubmitModal()">Continue Test</button>
+      <button id="confirmSubmitBtn" class="btn btn-success" onclick="confirmSubmitTest()">
+        <i data-lucide="send"></i> Confirm & Submit
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TEST INTEGRITY WARNING MODAL ==================== -->
+<div class="modal-overlay" id="warningModal">
+  <div class="modal-card warning-modal-card" id="warningModalCard">
+    <div class="modal-title" id="warningModalTitle" style="color: #92400e;">
+      <i data-lucide="triangle-alert"></i> WARNING 1 OF 3
+    </div>
+    <div class="modal-body" id="warningModalBody">
+      You left the test screen. Please return to the assessment environment.
+      Further violations will result in automatic submission.
+    </div>
+    <div class="modal-actions">
+      <button id="continueAfterWarningBtn" class="btn btn-primary" onclick="dismissWarningModal()">
+        Continue Test
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== JAVASCRIPT ENGINE ==================== -->
+<script>
+  // Global State
+  var quizState = {
+    sessionId: null, studentId: null, studentName: null, className: null,
+    questions: [], answers: {}, currentQuestionIndex: 0, startTime: null,
+    durationMinutes: 20, maxWarnings: 3, warningCount: 0, timeRemainingSeconds: 0,
+    timerInterval: null, submitted: false
+  };
+
+  // Holds the evaluated result payload after submission (for the review + PDF).
+  var lastResult = null;
+
+  // Helper to trigger Lucide icons rendering safely
+  function refreshIcons() {
+    if (typeof lucide !== 'undefined' && lucide.createIcons) {
+      setTimeout(function() { lucide.createIcons(); }, 50);
+    }
+  }
+
+  // Violation Monitor Module
+  var ViolationMonitor = {
+    isMonitoring: false, currentlyHidden: false, lastViolationTime: 0, debounceCooldownMs: 2000,
+
+    start: function() {
+      if (this.isMonitoring) return;
+      this.isMonitoring = true;
+      this.currentlyHidden = false;
+      this.lastViolationTime = 0;
+
+      this.onVisibilityChange = this.handleVisibilityChange.bind(this);
+      this.onBlur = this.handleBlur.bind(this);
+
+      document.addEventListener('visibilitychange', this.onVisibilityChange);
+      window.addEventListener('blur', this.onBlur);
+    },
+
+    stop: function() {
+      if (!this.isMonitoring) return;
+      this.isMonitoring = false;
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+      window.removeEventListener('blur', this.onBlur);
+    },
+
+    handleVisibilityChange: function() {
+      if (!this.isMonitoring || quizState.submitted) return;
+      if (document.visibilityState === 'hidden') {
+        this.processViolationEvent('VISIBILITY_HIDDEN');
+      } else if (document.visibilityState === 'visible') {
+        this.currentlyHidden = false;
+      }
+    },
+
+    handleBlur: function() {
+      if (!this.isMonitoring || quizState.submitted) return;
+      if (document.visibilityState === 'hidden') {
+        this.processViolationEvent('WINDOW_BLUR');
+      }
+    },
+
+    processViolationEvent: function(source) {
+      var now = Date.now();
+      if (this.currentlyHidden) return;
+      if (now - this.lastViolationTime < this.debounceCooldownMs) return;
+
+      this.currentlyHidden = true;
+      this.lastViolationTime = now;
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(onViolationRecorded)
+          .withFailureHandler(onViolationRecordFailed)
+          .apiRecordViolation(quizState.sessionId);
+      } else {
+        setTimeout(function() {
+          var mockNewCount = (quizState.warningCount || 0) + 1;
+          onViolationRecorded({
+            success: true,
+            data: {
+              warningCount: mockNewCount,
+              maxWarnings: quizState.maxWarnings,
+              shouldAutoSubmit: (mockNewCount >= quizState.maxWarnings)
+            }
+          });
+        }, 300);
+      }
+    }
+  };
+
+  // Initialization & Session Recovery
+  window.addEventListener('DOMContentLoaded', function() {
+    checkActiveSessionRecovery();
+    loadSettingsAndRoster();
+    refreshIcons();
+  });
+
+  function checkActiveSessionRecovery() {
+    try {
+      var savedJson = sessionStorage.getItem('activeQuizState');
+      if (savedJson) {
+        var savedState = JSON.parse(savedJson);
+        if (savedState && savedState.sessionId && !savedState.submitted) {
+          if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run
+              .withSuccessHandler(function(res) {
+                if (res && res.success && res.data && res.data.isValid) {
+                  restoreSessionState(savedState, res.data.remainingMs);
+                } else {
+                  sessionStorage.removeItem('activeQuizState');
+                }
+              })
+              .apiValidateSession(savedState.sessionId);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[RECOVERY] Storage check error:', e);
+    }
+  }
+
+  function restoreSessionState(savedState, remainingMs) {
+    quizState = savedState;
+    var remainingSecs = Math.max(10, Math.floor((remainingMs || (quizState.durationMinutes * 60000)) / 1000));
+    
+    document.getElementById('headerStudentName').textContent = quizState.studentName + ' (' + quizState.studentId + ')';
+    document.getElementById('headerSessionId').textContent = quizState.sessionId;
+    updateWarningWidgetDisplay();
+
+    initTimer(remainingSecs);
+    renderPalette();
+    renderCurrentQuestion();
+    ViolationMonitor.start();
+
+    switchView('viewQuiz');
+  }
+
+  function persistQuizState() {
+    try {
+      if (quizState.sessionId && !quizState.submitted) {
+        sessionStorage.setItem('activeQuizState', JSON.stringify(quizState));
+      } else {
+        sessionStorage.removeItem('activeQuizState');
+      }
+    } catch (e) {
+      console.warn('[STORAGE] Persist error:', e);
+    }
+  }
+
+  function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(function(el) { el.classList.remove('active'); });
+    var target = document.getElementById(viewId);
+    if (target) target.classList.add('active');
+    refreshIcons();
+  }
+
+  function loadSettingsAndRoster() {
+    var statusDiv = document.getElementById('welcomeStatus');
+    statusDiv.style.color = 'var(--text-secondary)';
+    statusDiv.textContent = 'Connecting to server...';
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run.withSuccessHandler(onSettingsLoaded).apiGetSettings();
+      google.script.run.withSuccessHandler(onStudentsLoaded).withFailureHandler(onLoadFailed).apiGetStudents();
+    } else {
+      setTimeout(function() {
+        onSettingsLoaded({ success: true, data: { "Total Questions": 20, "Test Duration (minutes)": 20, "Max Warnings": 3 } });
+        onStudentsLoaded({
+          success: true,
+          data: [
+            { studentId: 'STU001', name: 'Aarav Sharma', className: 'TYBSc CS' },
+            { studentId: 'STU002', name: 'Vivaan Patel', className: 'TYBSc CS' }
+          ]
+        });
+      }, 400);
+    }
+  }
+
+  function onSettingsLoaded(res) {
+    if (res && res.success && res.data) {
+      quizState.maxWarnings = Number(res.data["Max Warnings"] || 3);
+      document.getElementById('cfgQuestions').textContent = res.data["Total Questions"] || 20;
+      document.getElementById('cfgDuration').textContent = res.data["Test Duration (minutes)"] || 20;
+      document.getElementById('cfgWarnings').textContent = quizState.maxWarnings;
+      document.getElementById('rulesMaxWarnings').textContent = quizState.maxWarnings;
+    }
+  }
+
+  function onStudentsLoaded(res) {
+    var select = document.getElementById('studentSelect');
+    var btn = document.getElementById('startBtn');
+    var statusDiv = document.getElementById('welcomeStatus');
+
+    if (res && res.success && Array.isArray(res.data)) {
+      select.innerHTML = '<option value="">-- Select Candidate Identity --</option>';
+      res.data.forEach(function(s) {
+        var opt = document.createElement('option');
+        opt.value = s.studentId;
+        opt.textContent = s.name + ' (' + s.studentId + ')';
+        select.appendChild(opt);
+      });
+      select.disabled = false;
+      btn.disabled = false;
+      statusDiv.textContent = '';
+
+      select.addEventListener('change', function() {
+        btn.disabled = !select.value;
+      });
+    } else {
+      onLoadFailed(res ? res.error : { message: 'Failed to parse student roster' });
+    }
+  }
+
+  function onLoadFailed(err) {
+    var statusDiv = document.getElementById('welcomeStatus');
+    statusDiv.style.color = 'var(--danger)';
+    statusDiv.textContent = 'Backend Connection Error: ' + (err.message || 'Unable to connect to Google Sheets.');
+  }
+
+  function handleStartTest() {
+    var studentId = document.getElementById('studentSelect').value;
+    var btn = document.getElementById('startBtn');
+    var statusDiv = document.getElementById('welcomeStatus');
+
+    if (!studentId) return;
+
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Generating Test Session...';
+    statusDiv.style.color = 'var(--text-secondary)';
+    statusDiv.textContent = 'Randomizing question set...';
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(onTestStarted)
+        .withFailureHandler(onStartFailed)
+        .startTest(studentId);
+    } else {
+      setTimeout(function() {
+        onTestStarted({
+          success: true,
+          data: {
+            sessionId: 'SESSION-MOCK88',
+            studentId: studentId,
+            studentName: 'Aarav Sharma',
+            className: 'TYBSc CS',
+            totalQuestions: 20,
+            durationMinutes: 20,
+            maxWarnings: 3,
+            startTime: new Date().toISOString(),
+            questions: generateMockQuestions(20)
+          }
+        });
+      }, 800);
+    }
+  }
+
+  function onTestStarted(res) {
+    if (res && res.success && res.data) {
+      var data = res.data;
+      quizState.sessionId = data.sessionId;
+      quizState.studentId = data.studentId;
+      quizState.studentName = data.studentName;
+      quizState.className = data.className;
+      quizState.questions = data.questions;
+      quizState.durationMinutes = data.durationMinutes || 20;
+      quizState.maxWarnings = data.maxWarnings || 3;
+      quizState.warningCount = 0;
+      quizState.startTime = data.startTime;
+      quizState.answers = {};
+      quizState.currentQuestionIndex = 0;
+      quizState.submitted = false;
+
+      persistQuizState();
+
+      document.getElementById('headerStudentName').textContent = data.studentName + ' (' + data.studentId + ')';
+      document.getElementById('headerSessionId').textContent = data.sessionId;
+      updateWarningWidgetDisplay();
+
+      initTimer(quizState.durationMinutes * 60);
+      renderPalette();
+      renderCurrentQuestion();
+
+      ViolationMonitor.start();
+      switchView('viewQuiz');
+    } else {
+      onStartFailed(res ? res.error : { message: 'Failed to start quiz session.' });
+    }
+  }
+
+  function onStartFailed(err) {
+    var btn = document.getElementById('startBtn');
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="play"></i> Start Assessment';
+    var statusDiv = document.getElementById('welcomeStatus');
+    statusDiv.style.color = 'var(--danger)';
+    statusDiv.textContent = 'Error starting test: ' + (err.message || 'Server error');
+    refreshIcons();
+  }
+
+  function onViolationRecorded(res) {
+    if (res && res.success && res.data) {
+      var d = res.data;
+      quizState.warningCount = d.warningCount;
+      updateWarningWidgetDisplay();
+      persistQuizState();
+
+      if (d.shouldAutoSubmit) {
+        showViolationModal(d.warningCount, d.maxWarnings, true);
+        ViolationMonitor.stop();
+        setTimeout(function() {
+          executeSubmit('MAX_VIOLATIONS');
+        }, 1500);
+      } else {
+        showViolationModal(d.warningCount, d.maxWarnings, false);
+      }
+    }
+  }
+
+  function onViolationRecordFailed(err) {
+    console.error('[PROCTOR] Violation recording failed:', err);
+  }
+
+  function updateWarningWidgetDisplay() {
+    var textSpan = document.getElementById('warningCountText');
+    if (textSpan) {
+      textSpan.textContent = quizState.warningCount + '/' + quizState.maxWarnings;
+    }
+  }
+
+  function showViolationModal(count, max, isFinal) {
+    var card = document.getElementById('warningModalCard');
+    var title = document.getElementById('warningModalTitle');
+    var body = document.getElementById('warningModalBody');
+    var btn = document.getElementById('continueAfterWarningBtn');
+
+    if (isFinal) {
+      card.className = 'modal-card warning-modal-card critical';
+      title.style.color = 'var(--danger)';
+      title.innerHTML = '<i data-lucide="triangle-alert"></i> TEST AUTO-SUBMITTED';
+      body.innerHTML = 'Maximum test-screen violations reached (' + count + '/' + max + ').<br><strong>Your test is being automatically submitted now.</strong>';
+      btn.style.display = 'none';
+    } else {
+      card.className = 'modal-card warning-modal-card';
+      title.style.color = '#92400e';
+      title.innerHTML = '<i data-lucide="triangle-alert"></i> WARNING ' + count + ' OF ' + max;
+      if (count === 1) {
+        body.textContent = 'You left the test screen. Please return to the assessment environment. Further violations will result in automatic submission.';
+      } else {
+        body.textContent = 'This is your second test-screen violation. One more violation will automatically submit your quiz.';
+      }
+      btn.style.display = 'inline-flex';
+    }
+
+    document.getElementById('warningModal').classList.add('active');
+    if (!isFinal) btn.focus();
+    refreshIcons();
+  }
+
+  function dismissWarningModal() {
+    document.getElementById('warningModal').classList.remove('active');
+  }
+
+  function initTimer(totalSeconds) {
+    if (quizState.timerInterval) clearInterval(quizState.timerInterval);
+
+    quizState.timeRemainingSeconds = totalSeconds;
+    updateTimerDisplay();
+
+    quizState.timerInterval = setInterval(function() {
+      quizState.timeRemainingSeconds--;
+      updateTimerDisplay();
+
+      if (quizState.timeRemainingSeconds <= 0) {
+        clearInterval(quizState.timerInterval);
+        ViolationMonitor.stop();
+        alert('Time has expired! Your test is being automatically submitted.');
+        executeSubmit('TIME_EXPIRED');
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    var secs = Math.max(0, quizState.timeRemainingSeconds);
+    var m = Math.floor(secs / 60);
+    var s = secs % 60;
+    var text = (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+
+    var display = document.getElementById('timerDisplay');
+    var textSpan = document.getElementById('timerText');
+    textSpan.textContent = text;
+
+    display.className = 'timer-widget';
+    if (secs <= 60) {
+      display.classList.add('critical');
+    } else if (secs <= 300) {
+      display.classList.add('warning');
+    }
+  }
+
+  function renderCurrentQuestion() {
+    var q = quizState.questions[quizState.currentQuestionIndex];
+    if (!q) return;
+
+    document.getElementById('qCategory').textContent = q.category || 'General';
+    document.getElementById('qDifficulty').textContent = q.difficulty || 'Medium';
+    document.getElementById('qPosition').textContent = 'Question ' + (quizState.currentQuestionIndex + 1) + ' of ' + quizState.questions.length;
+    document.getElementById('qText').textContent = q.question;
+
+    var grid = document.getElementById('optionsGrid');
+    grid.innerHTML = '';
+
+    var selectedOpt = quizState.answers[q.id];
+
+    ['Option A', 'Option B', 'Option C', 'Option D'].forEach(function(optKey) {
+      if (q.options && q.options[optKey]) {
+        var card = document.createElement('div');
+        card.className = 'option-card' + (selectedOpt === optKey ? ' selected' : '');
+        card.tabIndex = 0;
+        card.role = 'radio';
+        card.ariaChecked = (selectedOpt === optKey) ? 'true' : 'false';
+        
+        card.onclick = function() { selectOption(q.id, optKey); };
+        card.onkeydown = function(e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectOption(q.id, optKey);
+          }
+        };
+
+        var ind = document.createElement('div');
+        ind.className = 'option-indicator';
+        ind.textContent = '✓';
+
+        var txt = document.createElement('div');
+        txt.className = 'option-text';
+        txt.innerHTML = '<strong>' + optKey.replace('Option ', '') + '.</strong> ' + escapeHtml(q.options[optKey]);
+
+        card.appendChild(ind);
+        card.appendChild(txt);
+        grid.appendChild(card);
+      }
+    });
+
+    document.getElementById('prevBtn').disabled = (quizState.currentQuestionIndex === 0);
+    
+    var nextBtn = document.getElementById('nextBtn');
+    if (quizState.currentQuestionIndex === quizState.questions.length - 1) {
+      nextBtn.innerHTML = '<i data-lucide="send"></i> Review & Submit';
+      nextBtn.className = 'btn btn-success';
+    } else {
+      nextBtn.innerHTML = 'Next <i data-lucide="chevron-right"></i>';
+      nextBtn.className = 'btn btn-primary';
+    }
+
+    renderPalette();
+    refreshIcons();
+  }
+
+  function selectOption(questionId, optionKey) {
+    if (quizState.submitted) return;
+    quizState.answers[questionId] = optionKey;
+    persistQuizState();
+    renderCurrentQuestion();
+  }
+
+  function navigateQuestion(step) {
+    var newIdx = quizState.currentQuestionIndex + step;
+    if (newIdx >= 0 && newIdx < quizState.questions.length) {
+      quizState.currentQuestionIndex = newIdx;
+      renderCurrentQuestion();
+    } else if (newIdx >= quizState.questions.length) {
+      openSubmitModal();
+    }
+  }
+
+  function jumpToQuestion(idx) {
+    if (idx >= 0 && idx < quizState.questions.length) {
+      quizState.currentQuestionIndex = idx;
+      renderCurrentQuestion();
+    }
+  }
+
+  function renderPalette() {
+    var grid = document.getElementById('paletteGrid');
+    grid.innerHTML = '';
+
+    quizState.questions.forEach(function(q, i) {
+      var btn = document.createElement('button');
+      btn.className = 'palette-btn';
+      
+      var isAnswered = quizState.answers[q.id] !== undefined && quizState.answers[q.id] !== null;
+      var isCurrent = (i === quizState.currentQuestionIndex);
+
+      if (isAnswered) btn.classList.add('answered');
+      if (isCurrent) btn.classList.add('current');
+
+      btn.textContent = (i + 1);
+      btn.onclick = function() { jumpToQuestion(i); };
+
+      grid.appendChild(btn);
+    });
+  }
+
+  function openSubmitModal() {
+    var total = quizState.questions.length;
+    var answered = Object.keys(quizState.answers).length;
+    var unanswered = total - answered;
+
+    document.getElementById('modalAnsweredCount').textContent = answered;
+    document.getElementById('modalTotalCount').textContent = total;
+    document.getElementById('modalUnansweredCount').textContent = unanswered;
+
+    var warnText = document.getElementById('modalWarningText');
+    if (unanswered > 0) {
+      warnText.textContent = '⚠️ You have ' + unanswered + ' unanswered question(s). Unanswered questions receive 0 marks.';
+    } else {
+      warnText.textContent = '✓ All questions answered!';
+    }
+
+    document.getElementById('submitModal').classList.add('active');
+    refreshIcons();
+  }
+
+  function closeSubmitModal() {
+    document.getElementById('submitModal').classList.remove('active');
+  }
+
+  function confirmSubmitTest() {
+    closeSubmitModal();
+    executeSubmit('NORMAL');
+  }
+
+  function executeSubmit(reason) {
+    if (quizState.submitted && reason !== 'RETRY') return;
+    
+    quizState.submitted = true;
+    persistQuizState();
+
+    ViolationMonitor.stop();
+    if (quizState.timerInterval) clearInterval(quizState.timerInterval);
+
+    document.getElementById('retryBanner').style.display = 'none';
+
+    var nextBtn = document.getElementById('nextBtn');
+    nextBtn.disabled = true;
+    nextBtn.innerHTML = '<div class="spinner"></div> Submitting...';
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(onSubmissionSuccess)
+        .withFailureHandler(onSubmissionFailed)
+        .apiSubmitTest(quizState.sessionId, quizState.studentId, quizState.answers, reason);
+    } else {
+      setTimeout(function() {
+        onSubmissionSuccess({
+          success: true,
+          data: {
+            score: 16,
+            total: 20,
+            percentage: 80,
+            status: (reason === 'MAX_VIOLATIONS' || reason === 'TIME_EXPIRED') ? 'Auto Submitted' : 'Submitted',
+            correctCount: 16,
+            wrongCount: 3,
+            unansweredCount: 1,
+            warnings: quizState.warningCount,
+            studentName: quizState.studentName,
+            sessionId: quizState.sessionId,
+            review: [
+              { questionNumber: 1, category: 'Networking', question: 'Which layer of the OSI model handles routing?', options: { 'Option A': 'Data Link', 'Option B': 'Network', 'Option C': 'Transport', 'Option D': 'Session' }, yourAnswerKey: 'Option B', yourAnswerText: 'Network', correctAnswerKey: 'Option B', correctAnswerText: 'Network', isCorrect: true, isUnanswered: false },
+              { questionNumber: 2, category: 'OS', question: 'What does a semaphore prevent?', options: { 'Option A': 'Deadlock', 'Option B': 'Race conditions', 'Option C': 'Paging', 'Option D': 'Caching' }, yourAnswerKey: 'Option A', yourAnswerText: 'Deadlock', correctAnswerKey: 'Option B', correctAnswerText: 'Race conditions', isCorrect: false, isUnanswered: false },
+              { questionNumber: 3, category: 'Security', question: 'Which is an asymmetric cipher?', options: { 'Option A': 'AES', 'Option B': 'DES', 'Option C': 'RSA', 'Option D': 'RC4' }, yourAnswerKey: '', yourAnswerText: '', correctAnswerKey: 'Option C', correctAnswerText: 'RSA', isCorrect: false, isUnanswered: true }
+            ]
+          }
+        });
+      }, 1000);
+    }
+  }
+
+  function onSubmissionSuccess(res) {
+    dismissWarningModal();
+    sessionStorage.removeItem('activeQuizState');
+    
+    if (res && res.success && res.data) {
+      var d = res.data;
+      document.getElementById('resScore').textContent = d.score + ' / ' + d.total;
+      document.getElementById('resPct').textContent = d.percentage + '% Marks';
+      document.getElementById('resStudentName').textContent = d.studentName || quizState.studentName;
+      document.getElementById('resSessionId').textContent = d.sessionId || quizState.sessionId;
+      document.getElementById('resStatus').textContent = d.status || 'Submitted';
+      document.getElementById('resWarnings').textContent = d.warnings !== undefined ? d.warnings : quizState.warningCount;
+      document.getElementById('resCorrect').textContent = d.correctCount !== undefined ? d.correctCount : '-';
+      document.getElementById('resUnanswered').textContent = d.unansweredCount !== undefined ? d.unansweredCount : '-';
+
+      lastResult = d;
+      renderReview(d.review || []);
+
+      switchView('viewCompleted');
+    } else {
+      onSubmissionFailed(res ? res.error : { message: 'Submission evaluation failed' });
+    }
+  }
+
+  function onSubmissionFailed(err) {
+    quizState.submitted = false;
+    var nextBtn = document.getElementById('nextBtn');
+    nextBtn.disabled = false;
+    nextBtn.innerHTML = 'Next <i data-lucide="chevron-right"></i>';
+
+    var retryBox = document.getElementById('retryBanner');
+    var retryMsg = document.getElementById('retryErrorMsg');
+    retryMsg.textContent = 'Submission Error: ' + (err.message || 'Network delay') + '. Your answers are safely preserved in memory.';
+    retryBox.style.display = 'block';
+    refreshIcons();
+  }
+
+  // Renders the per-question answer review after submission.
+  function renderReview(review) {
+    var container = document.getElementById('reviewSection');
+    if (!review || review.length === 0) {
+      container.innerHTML = '<div style="color: var(--text-secondary); font-size: 0.9rem;">A detailed answer review is not available for this attempt.</div>';
+      return;
+    }
+    var optionKeys = ['Option A', 'Option B', 'Option C', 'Option D'];
+    var html = '';
+    review.forEach(function(item) {
+      var cls = item.isUnanswered ? 'skipped' : (item.isCorrect ? 'correct' : 'wrong');
+      var badge = item.isUnanswered
+        ? '<span class="review-badge status-progress">Not Answered</span>'
+        : (item.isCorrect ? '<span class="review-badge status-completed">Correct</span>' : '<span class="review-badge status-auto">Incorrect</span>');
+
+      html += '<div class="review-item ' + cls + '">';
+      html += '<div class="review-q"><span class="qnum">Q' + item.questionNumber + '.</span>' + escapeHtml(item.question) + badge + '</div>';
+
+      optionKeys.forEach(function(k) {
+        var text = item.options ? item.options[k] : '';
+        if (text === undefined || text === null || text === '') return;
+        var optCls = 'review-opt';
+        var note = '';
+        if (k === item.correctAnswerKey) { optCls += ' opt-correct'; note = '<span class="review-tag-note" style="color:#166534;">Correct answer</span>'; }
+        if (!item.isUnanswered && k === item.yourAnswerKey && !item.isCorrect) { optCls += ' opt-yourwrong'; note = '<span class="review-tag-note" style="color:#991b1b;">Your answer</span>'; }
+        else if (!item.isUnanswered && k === item.yourAnswerKey && item.isCorrect) { note = '<span class="review-tag-note" style="color:#166534;">Your answer</span>'; }
+        html += '<div class="' + optCls + '"><span class="opt-key">' + k.replace('Option ', '') + '.</span> ' + escapeHtml(text) + note + '</div>';
+      });
+      html += '</div>';
+    });
+    container.innerHTML = html;
+    refreshIcons();
+  }
+
+  // Builds and downloads a PDF summary (with correct answers) for the applicant.
+  function downloadResultPdf() {
+    if (!lastResult) { alert('No result available to export.'); return; }
+    if (typeof window.jspdf === 'undefined' || !window.jspdf.jsPDF) {
+      alert('PDF library failed to load. Please check your connection and try again.');
+      return;
+    }
+    var d = lastResult;
+    var jsPDF = window.jspdf.jsPDF;
+    var doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    var pageW = doc.internal.pageSize.getWidth();
+    var pageH = doc.internal.pageSize.getHeight();
+    var margin = 40;
+    var y = margin;
+    var lineH = 15;
+
+    function ensureSpace(needed) {
+      if (y + needed > pageH - margin) { doc.addPage(); y = margin; }
+    }
+    function wrapText(text, maxW, fontSize) {
+      doc.setFontSize(fontSize);
+      return doc.splitTextToSize(String(text), maxW);
+    }
+
+    // Header
+    doc.setFillColor(30, 58, 138);
+    doc.rect(0, 0, pageW, 70, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.text('Assessment Result Summary', margin, 44);
+    y = 92;
+
+    // Candidate + score block
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11);
+    var meta = [
+      ['Candidate', d.studentName || quizState.studentName || '-'],
+      ['Session ID', d.sessionId || quizState.sessionId || '-'],
+      ['Score', d.score + ' / ' + d.total + ' (' + d.percentage + '%)'],
+      ['Correct', String(d.correctCount !== undefined ? d.correctCount : '-')],
+      ['Wrong', String(d.wrongCount !== undefined ? d.wrongCount : '-')],
+      ['Unanswered', String(d.unansweredCount !== undefined ? d.unansweredCount : '-')],
+      ['Status', d.status || 'Submitted'],
+      ['Generated', new Date().toLocaleString()]
+    ];
+    meta.forEach(function(row) {
+      ensureSpace(lineH);
+      doc.setFont('helvetica', 'bold');
+      doc.text(row[0] + ':', margin, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(String(row[1]), margin + 90, y);
+      y += lineH;
+    });
+    y += 8;
+
+    // Review heading
+    ensureSpace(24);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text('Answer Review', margin, y);
+    y += 18;
+
+    var review = d.review || [];
+    var optionKeys = ['Option A', 'Option B', 'Option C', 'Option D'];
+    var contentW = pageW - margin * 2;
+
+    review.forEach(function(item) {
+      var qLines = wrapText('Q' + item.questionNumber + '. ' + item.question, contentW, 11);
+      ensureSpace(qLines.length * 13 + 60);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(15, 23, 42);
+      doc.text(qLines, margin, y);
+      y += qLines.length * 13 + 2;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      optionKeys.forEach(function(k) {
+        var text = item.options ? item.options[k] : '';
+        if (!text) return;
+        var isCorrect = (k === item.correctAnswerKey);
+        var isYourWrong = (!item.isUnanswered && k === item.yourAnswerKey && !item.isCorrect);
+        var label = k.replace('Option ', '') + '. ' + text;
+        if (isCorrect) { doc.setTextColor(21, 128, 61); label += '   <- Correct answer'; }
+        else if (isYourWrong) { doc.setTextColor(185, 28, 28); label += '   <- Your answer'; }
+        else { doc.setTextColor(71, 85, 105); }
+        var oLines = wrapText(label, contentW - 12, 10);
+        ensureSpace(oLines.length * 12);
+        doc.text(oLines, margin + 12, y);
+        y += oLines.length * 12;
+      });
+
+      // Explicit outcome + "what went wrong" explanation.
+      var correctLabel = (item.correctAnswerKey ? item.correctAnswerKey.replace('Option ', '') + '. ' : '') + (item.correctAnswerText || '');
+      var explain;
+      if (item.isCorrect) {
+        explain = 'Outcome: Correct  -  You selected the right answer.';
+      } else if (item.isUnanswered) {
+        explain = 'Outcome: Not answered  -  You left this blank. Correct answer: ' + correctLabel + '.';
+      } else {
+        var yourLabel = (item.yourAnswerKey ? item.yourAnswerKey.replace('Option ', '') + '. ' : '') + (item.yourAnswerText || '');
+        explain = 'Outcome: Incorrect  -  You chose ' + yourLabel + '. Correct answer: ' + correctLabel + '.';
+      }
+      doc.setTextColor(item.isCorrect ? 21 : 185, item.isCorrect ? 128 : 28, item.isCorrect ? 61 : 28);
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(9);
+      var eLines = wrapText(explain, contentW - 12, 9);
+      ensureSpace(eLines.length * 11 + 6);
+      doc.text(eLines, margin + 12, y);
+      y += eLines.length * 11 + 10;
+    });
+
+    var safeName = String(d.studentName || quizState.studentName || 'candidate').replace(/[^a-z0-9]+/gi, '_');
+    doc.save('assessment-result-' + safeName + '.pdf');
+  }
+
+  function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function generateMockQuestions(count) {
+    var list = [];
+    for (var i = 1; i <= count; i++) {
+      list.push({
+        id: 'Q0' + (i < 10 ? '0' + i : i),
+        category: i % 2 === 0 ? 'Networking' : 'Operating Systems',
+        difficulty: i % 3 === 0 ? 'Hard' : 'Medium',
+        question: 'Sample Technical Question #' + i + ': Which protocol or mechanism is used here?',
+        options: {
+          'Option A': 'Transmission Control Protocol (TCP)',
+          'Option B': 'User Datagram Protocol (UDP)',
+          'Option C': 'Domain Name System (DNS)',
+          'Option D': 'Hypertext Transfer Protocol (HTTP)'
+        }
+      });
+    }
+    return list;
+  }
+</script>
+
+</body>
+</html>
