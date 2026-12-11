@@ -81,7 +81,7 @@ The admin portal is a **separate page** and is protected by an admin key that ne
 3. Property name: `ADMIN_KEY` — Value: *(choose a strong secret, e.g. `Falcon-2026-Admin`)*.
 4. Click **Save script properties**. Keep this key private — anyone with it can view all results and change settings.
 
-> If you skip this, a weak default (`changeme-admin`) is used. **Always set a real key before a live exam.**
+> If you skip this, the admin portal stays **locked**: every admin call is rejected until `ADMIN_KEY` is set. There is no built-in default key.
 
 ### 3.2 Enable the advanced Drive API (needed for Excel import/export)
 1. In the Editor left sidebar, next to **Services**, click the **`+`** (Add a service).

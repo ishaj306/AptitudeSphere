@@ -8,13 +8,14 @@
  * never shipped to the student page.
  */
 
-var DEFAULT_ADMIN_KEY = "changeme-admin"; // Fallback only. SET ADMIN_KEY in Script Properties before going live.
-
 /**
- * Returns the configured admin key from Script Properties, or the default.
- * @return {string} Admin key.
+ * Returns the configured admin key from Script Properties, or "" if none is set.
+ * There is deliberately NO built-in fallback key: a default published in this
+ * repository would let anyone open the admin dashboard. Until ADMIN_KEY is set,
+ * every admin call is rejected (fail closed).
+ * @return {string} Admin key, or "" when not configured.
  */
-function getAdminKey() {
+function getAdminKey_() {
   try {
     var props = PropertiesService.getScriptProperties();
     var key = props.getProperty("ADMIN_KEY");
@@ -22,9 +23,10 @@ function getAdminKey() {
       return String(key).trim();
     }
   } catch (e) {
-    logEvent("WARN", "AUTH", "Could not read ADMIN_KEY from Script Properties: " + e.message);
+    logEvent_("WARN", "AUTH", "Could not read ADMIN_KEY from Script Properties: " + e.message);
   }
-  return DEFAULT_ADMIN_KEY;
+  logEvent_("WARN", "AUTH", "ADMIN_KEY is not set in Script Properties; admin access is disabled.");
+  return "";
 }
 
 /**
@@ -32,9 +34,10 @@ function getAdminKey() {
  * @param {string} suppliedKey - Key sent from the admin client.
  * @return {boolean} True if the key is valid.
  */
-function isValidAdminKey(suppliedKey) {
+function isValidAdminKey_(suppliedKey) {
   if (!suppliedKey) return false;
-  var expected = getAdminKey();
+  var expected = getAdminKey_();
+  if (!expected) return false; // Not configured: fail closed.
   var a = String(suppliedKey);
   var b = String(expected);
   if (a.length !== b.length) return false;
@@ -50,9 +53,9 @@ function isValidAdminKey(suppliedKey) {
  * privileged admin backend function.
  * @param {string} suppliedKey - Key sent from the admin client.
  */
-function requireAdmin(suppliedKey) {
-  if (!isValidAdminKey(suppliedKey)) {
-    logEvent("WARN", "AUTH", "Rejected admin call with invalid key.");
+function requireAdmin_(suppliedKey) {
+  if (!isValidAdminKey_(suppliedKey)) {
+    logEvent_("WARN", "AUTH", "Rejected admin call with invalid key.");
     throw new Error("UNAUTHORIZED: Invalid or missing admin key.");
   }
 }
@@ -64,8 +67,11 @@ function requireAdmin(suppliedKey) {
  * @return {Object} Standardized API response.
  */
 function apiVerifyAdmin(adminKey) {
-  if (isValidAdminKey(adminKey)) {
-    return createSuccessResponse({ authorized: true });
+  if (isValidAdminKey_(adminKey)) {
+    return createSuccessResponse_({ authorized: true });
   }
-  return createErrorResponse("UNAUTHORIZED", "Incorrect admin key.");
+  if (!getAdminKey_()) {
+    return createErrorResponse_("ADMIN_NOT_CONFIGURED", "Admin access is disabled until ADMIN_KEY is set in Script Properties.");
+  }
+  return createErrorResponse_("UNAUTHORIZED", "Incorrect admin key.");
 }
