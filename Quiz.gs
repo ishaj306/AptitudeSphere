@@ -63,6 +63,14 @@ function submitTest_(sessionId, studentId, answers, submissionReason) {
     var elapsedMs = endTime - startTime;
     var maxAllowedMs = (durationMins * 60 * 1000) + 60000;
     
+    // Violation limit reached (counted server-side by recordViolationRecord_):
+    // the attempt is auto-submitted even if the client sends a NORMAL reason.
+    var maxWarnings = Number(settings["Max Warnings"] || 3);
+    var warningCount = Number(session.warningCount || 0);
+    if (warningCount > 0 && warningCount >= maxWarnings && submissionReason === "NORMAL") {
+      submissionReason = "MAX_VIOLATIONS";
+    }
+
     if (elapsedMs > maxAllowedMs && submissionReason === "NORMAL") {
       logEvent_("WARN", "SUBMIT", "Submission arrived past duration limit (" + Math.round(elapsedMs/1000) + "s). Status changed to TIME_EXPIRED.");
       submissionReason = "TIME_EXPIRED";
@@ -164,7 +172,12 @@ function submitTest_(sessionId, studentId, answers, submissionReason) {
     saveResponseRecord_(resultRecord);
     
     // 7. Update Session Record Status in Test Sessions Sheet & Cache
-    updateSessionStatus_(sessionId, statusText, serverEndTime, rawScore, percentage, session.warningCount || 0, submissionReason);
+    // The session record uses the state-machine codes (see Sessions.gs), not the
+    // display label above. Storing "Submitted" here made validateSession_ treat a
+    // finished session as still active, so it could be submitted again.
+    var sessionState = (submissionReason === "TIME_EXPIRED" || submissionReason === "TIMEOUT") ? "TIME_EXPIRED" :
+                       (submissionReason === "MAX_VIOLATIONS" || submissionReason === "VIOLATIONS" ? "AUTO_SUBMITTED" : "SUBMITTED");
+    updateSessionStatus_(sessionId, sessionState, serverEndTime, rawScore, percentage, session.warningCount || 0, submissionReason);
     
     logEvent_("INFO", "SUBMIT", "Successfully processed submission for Session '" + sessionId + "'. Final Score: " + rawScore + "/" + maxMarks + " (" + percentage + "%).");
     

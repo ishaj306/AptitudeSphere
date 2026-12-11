@@ -210,11 +210,12 @@ function recordViolationRecord_(sessionId) {
     var newCount = (session.warningCount || 0) + 1;
     session.warningCount = newCount;
     
+    // Only count the warning here. The session is finalized by submitTest_,
+    // which the client calls next with reason MAX_VIOLATIONS (and which forces
+    // that reason itself once the limit is reached). Marking the session
+    // AUTO_SUBMITTED here made that final submission fail with
+    // ALREADY_SUBMITTED, so the student's result was never recorded.
     var shouldAutoSubmit = (newCount >= maxWarnings);
-    if (shouldAutoSubmit) {
-      session.status = "AUTO_SUBMITTED";
-      session.submissionReason = "MAX_VIOLATIONS";
-    }
     
     updateSessionStatus_(sessionId, session.status, session.endTime || "", session.score, session.percentage, newCount, session.submissionReason);
     
