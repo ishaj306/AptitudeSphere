@@ -86,9 +86,12 @@ Evaluation audit log: `Timestamp`, `Student ID`, `Student Name`, `Score`, `Total
 
 1. Create a new Google Sheet named **`Online Quiz System`**.
 2. Click **Extensions $\rightarrow$ Apps Script**.
-3. Copy all project files (`Code.gs`, `Quiz.gs`, `Admin.gs`, `Sessions.gs`, `Database.gs`, `Students.gs`, `Questions.gs`, `Results.gs`, `Config.gs`, `Utils.gs`, `SeedData.gs`, `Index.html`, `appsscript.json`) into the editor.
+3. Copy all project files (`Code.gs`, `Auth.gs`, `Quiz.gs`, `Admin.gs`, `Sessions.gs`, `Database.gs`, `Students.gs`, `Questions.gs`, `Results.gs`, `Config.gs`, `Utils.gs`, `Excel.gs`, `SeedData.gs`, `Index.html`, `Admin.html`, `appsscript.json`) into the editor. (`package.json` and `tests/` are for local testing only. Don't copy them.)
 4. In the Apps Script toolbar, select function **`setupGoogleSheets`** and click **Run**.
 5. Grant permissions when prompted. The script automatically populates 100 technical questions, 60 students, default settings, and headers across all 5 tabs.
+6. In **Project Settings → Script Properties**, add `ADMIN_KEY` with a strong secret. The admin portal (`?page=admin`) stays locked until it is set; there is no default key. See `DEPLOYMENT_AND_USER_ACTIONS.md` for details.
+
+> **Security note:** Apps Script lets any visitor call every top-level server function whose name does *not* end in `_`. Only the web-app endpoints (`doGet`, `startTest`, `api*`) and `setupGoogleSheets` are public; every internal helper ends in `_`. Keep that convention when adding code. `npm test` checks it.
 
 ---
 
@@ -153,7 +156,19 @@ Evaluation audit log: `Timestamp`, `Student ID`, `Student Name`, `Score`, `Total
 
 ---
 
-## 11. Final System Acceptance Matrix (P10.9)
+## 11. Running the Tests (local, optional)
+
+The server code can be tested without deploying. A small harness (`tests/harness.js`) loads every `.gs` file into Node with in-memory fakes of the Google services it uses (Sheets, Properties, Cache, Lock).
+
+```bash
+npm test   # Node 20+, no dependencies to install
+```
+
+The tests cover the public function surface, admin-key enforcement, and the start → submit → scoring flow, including duplicate-submission and tab-switch auto-submit handling. CI runs them on every push and pull request.
+
+---
+
+## 12. Final System Acceptance Matrix (P10.9)
 
 ### IMPLEMENTED:
 - [x] Dynamic 100-question bank & 20-question randomized tests (Fisher-Yates).
