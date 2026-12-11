@@ -7,9 +7,9 @@
  * Standard student schema: Student ID, Student Name, Class, Active
  * @return {Array<Object>} List of active student objects for client dropdown.
  */
-function getStudents() {
+function getStudents_() {
   try {
-    var rawStudents = readSheetToObjects("Students");
+    var rawStudents = readSheetToObjects_("Students");
     var activeStudents = [];
     
     for (var i = 0; i < rawStudents.length; i++) {
@@ -46,10 +46,10 @@ function getStudents() {
       }
     }
     
-    logEvent("INFO", "STUDENTS", "Retrieved " + activeStudents.length + " active students from roster.");
+    logEvent_("INFO", "STUDENTS", "Retrieved " + activeStudents.length + " active students from roster.");
     return activeStudents;
   } catch (e) {
-    logEvent("ERROR", "STUDENTS", "Error in getStudents(): " + e.message);
+    logEvent_("ERROR", "STUDENTS", "Error in getStudents_(): " + e.message);
     throw new Error("Failed to retrieve student roster: " + e.message);
   }
 }
@@ -59,13 +59,13 @@ function getStudents() {
  * @param {string} studentId - Student ID to validate.
  * @return {Object|null} Student object if valid; null if invalid or inactive.
  */
-function validateStudent(studentId) {
+function validateStudent_(studentId) {
   if (!studentId || typeof studentId !== "string") {
     return null;
   }
   
   var cleanId = studentId.trim();
-  var students = getStudents();
+  var students = getStudents_();
   
   for (var i = 0; i < students.length; i++) {
     if (students[i].studentId === cleanId) {

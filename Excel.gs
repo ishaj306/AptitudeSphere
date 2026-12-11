@@ -25,9 +25,9 @@ var IMPORT_SCHEMAS = {
 function apiExportResultsXlsx(adminKey) {
   var tempId = null;
   try {
-    requireAdmin(adminKey);
+    requireAdmin_(adminKey);
 
-    var rows = readSheetToObjects("Responses");
+    var rows = readSheetToObjects_("Responses");
     var headers = RESPONSES_HEADERS.slice(0);
     if (headers.indexOf("Submission Reason") === -1) {
       headers = headers.concat(["Submission Reason"]);
@@ -64,16 +64,16 @@ function apiExportResultsXlsx(adminKey) {
     }
 
     var base64 = Utilities.base64Encode(response.getBlob().getBytes());
-    logEvent("INFO", "EXCEL", "Exported " + rows.length + " result rows to xlsx.");
+    logEvent_("INFO", "EXCEL", "Exported " + rows.length + " result rows to xlsx.");
 
-    return createSuccessResponse({
+    return createSuccessResponse_({
       fileName: "quiz-results-" + stamp + ".xlsx",
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       base64: base64
     });
   } catch (e) {
-    logEvent("ERROR", "EXCEL", "apiExportResultsXlsx failed: " + e.message);
-    return createErrorResponse("EXPORT_FAILED", e.message);
+    logEvent_("ERROR", "EXCEL", "apiExportResultsXlsx failed: " + e.message);
+    return createErrorResponse_("EXPORT_FAILED", e.message);
   } finally {
     if (tempId) {
       try { DriveApp.getFileById(tempId).setTrashed(true); } catch (ignore) {}
@@ -93,14 +93,14 @@ function apiExportResultsXlsx(adminKey) {
 function apiImportExcel(base64, targetType, adminKey) {
   var tempFileId = null;
   try {
-    requireAdmin(adminKey);
+    requireAdmin_(adminKey);
 
     var schema = IMPORT_SCHEMAS[targetType];
     if (!schema) {
-      return createErrorResponse("INVALID_TARGET", "Import target must be 'Questions' or 'Students'.");
+      return createErrorResponse_("INVALID_TARGET", "Import target must be 'Questions' or 'Students'.");
     }
     if (!base64) {
-      return createErrorResponse("NO_FILE", "No file data received.");
+      return createErrorResponse_("NO_FILE", "No file data received.");
     }
 
     // 1. Decode upload and convert xlsx -> temporary Google Sheet via Drive API.
@@ -119,7 +119,7 @@ function apiImportExcel(base64, targetType, adminKey) {
     var srcSheet = src.getSheets()[0];
     var values = srcSheet.getDataRange().getValues();
     if (values.length < 2) {
-      return createErrorResponse("EMPTY_FILE", "The uploaded file has no data rows.");
+      return createErrorResponse_("EMPTY_FILE", "The uploaded file has no data rows.");
     }
 
     // 3. Map uploaded headers to the canonical schema (case-insensitive).
@@ -143,7 +143,7 @@ function apiImportExcel(base64, targetType, adminKey) {
       }
     }
     if (missing.length > 0) {
-      return createErrorResponse("MISSING_COLUMNS", "Uploaded file is missing required columns: " + missing.join(", "));
+      return createErrorResponse_("MISSING_COLUMNS", "Uploaded file is missing required columns: " + missing.join(", "));
     }
 
     // 4. Build canonical rows.
@@ -167,11 +167,11 @@ function apiImportExcel(base64, targetType, adminKey) {
     }
 
     if (outRows.length === 0) {
-      return createErrorResponse("EMPTY_FILE", "No non-empty data rows found in the upload.");
+      return createErrorResponse_("EMPTY_FILE", "No non-empty data rows found in the upload.");
     }
 
     // 5. Replace the target tab contents (header + fresh rows).
-    var target = getSheetByNameOrCreate(targetType, schema);
+    var target = getSheetByNameOrCreate_(targetType, schema);
     var lastRow = target.getLastRow();
     if (lastRow > 1) {
       target.getRange(2, 1, lastRow - 1, target.getLastColumn()).clearContent();
@@ -180,15 +180,15 @@ function apiImportExcel(base64, targetType, adminKey) {
     target.getRange(2, 1, outRows.length, schema.length).setValues(outRows);
     SpreadsheetApp.flush();
 
-    logEvent("INFO", "EXCEL", "Imported " + outRows.length + " rows into '" + targetType + "' from xlsx.");
-    return createSuccessResponse({ imported: outRows.length, targetType: targetType });
+    logEvent_("INFO", "EXCEL", "Imported " + outRows.length + " rows into '" + targetType + "' from xlsx.");
+    return createSuccessResponse_({ imported: outRows.length, targetType: targetType });
   } catch (e) {
-    logEvent("ERROR", "EXCEL", "apiImportExcel failed: " + e.message);
+    logEvent_("ERROR", "EXCEL", "apiImportExcel failed: " + e.message);
     var msg = e.message || String(e);
     if (msg.indexOf("Drive is not defined") !== -1) {
       msg = "The advanced Drive API service is not enabled. In the Apps Script editor, add the 'Drive API' service, then retry.";
     }
-    return createErrorResponse("IMPORT_FAILED", msg);
+    return createErrorResponse_("IMPORT_FAILED", msg);
   } finally {
     if (tempFileId) {
       try { DriveApp.getFileById(tempFileId).setTrashed(true); } catch (ignore) {}

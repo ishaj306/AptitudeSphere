@@ -9,12 +9,12 @@
  * 
  * @return {Object} Standardized API response containing admin data.
  */
-function getAdminDashboardData() {
+function getAdminDashboardData_() {
   try {
-    logEvent("INFO", "ADMIN", "Fetching batched admin dashboard data...");
+    logEvent_("INFO", "ADMIN", "Fetching batched admin dashboard data...");
     
     // 1. Fetch Students
-    var students = getStudents();
+    var students = getStudents_();
     var totalStudents = students.length;
     var studentMap = {};
     for (var s = 0; s < students.length; s++) {
@@ -33,7 +33,7 @@ function getAdminDashboardData() {
     }
     
     // 2. Fetch Completed Results from Responses sheet
-    var rawResponses = readSheetToObjects("Responses");
+    var rawResponses = readSheetToObjects_("Responses");
     var completedResults = [];
     var totalScoreSum = 0;
     var autoSubmittedCount = 0;
@@ -91,7 +91,7 @@ function getAdminDashboardData() {
     }
     
     // 3. Fetch Active Sessions to identify IN_PROGRESS students
-    var rawSessions = readSheetToObjects("Test Sessions");
+    var rawSessions = readSheetToObjects_("Test Sessions");
     var inProgressCount = 0;
     for (var ss = 0; ss < rawSessions.length; ss++) {
       var sess = rawSessions[ss];
@@ -115,11 +115,11 @@ function getAdminDashboardData() {
     var completionRate = totalStudents > 0 ? Math.round((completedCount / totalStudents) * 1000) / 10 : 0;
     
     // 4. Fetch Question Bank Status
-    var fullBank = getFullQuestionBank();
+    var fullBank = getFullQuestionBank_();
     var totalQuestionsInBank = fullBank.length;
     
     // 5. Fetch Settings
-    var settings = getSettings();
+    var settings = getSettings_();
     var requiredQuestionsPerTest = Number(settings["Total Questions"] || 20);
     var isBankValid = (totalQuestionsInBank >= requiredQuestionsPerTest);
     
@@ -152,11 +152,11 @@ function getAdminDashboardData() {
       settings: settings
     };
     
-    logEvent("INFO", "ADMIN", "Successfully generated Admin Dashboard payload.");
-    return createSuccessResponse(dashboardPayload);
+    logEvent_("INFO", "ADMIN", "Successfully generated Admin Dashboard payload.");
+    return createSuccessResponse_(dashboardPayload);
   } catch (e) {
-    logEvent("ERROR", "ADMIN", "getAdminDashboardData failed: " + e.message);
-    return createErrorResponse("ADMIN_DASHBOARD_FAILED", e.message);
+    logEvent_("ERROR", "ADMIN", "getAdminDashboardData_ failed: " + e.message);
+    return createErrorResponse_("ADMIN_DASHBOARD_FAILED", e.message);
   }
 }
 
@@ -165,10 +165,10 @@ function getAdminDashboardData() {
  * @param {Object} newSettings - Object map of updated settings.
  * @return {Object} Standardized API response.
  */
-function saveAdminSettings(newSettings) {
+function saveAdminSettings_(newSettings) {
   try {
     if (!newSettings || typeof newSettings !== "object") {
-      return createErrorResponse("INVALID_SETTINGS", "Invalid settings payload.");
+      return createErrorResponse_("INVALID_SETTINGS", "Invalid settings payload.");
     }
     
     // Validate bounds
@@ -178,14 +178,14 @@ function saveAdminSettings(newSettings) {
     var marks = Number(newSettings["Marks Per Question"]);
     var neg = Number(newSettings["Negative Marking"]);
     
-    if (isNaN(totalQ) || totalQ <= 0) return createErrorResponse("INVALID_TOTAL_QUESTIONS", "Total Questions must be a positive number.");
-    if (isNaN(duration) || duration <= 0) return createErrorResponse("INVALID_DURATION", "Test Duration must be a positive number.");
-    if (isNaN(warnings) || warnings < 0) return createErrorResponse("INVALID_WARNINGS", "Max Warnings must be 0 or greater.");
-    if (isNaN(marks) || marks <= 0) return createErrorResponse("INVALID_MARKS", "Marks Per Question must be a positive number.");
-    if (isNaN(neg) || neg < 0) return createErrorResponse("INVALID_NEGATIVE_MARKING", "Negative Marking cannot be negative.");
+    if (isNaN(totalQ) || totalQ <= 0) return createErrorResponse_("INVALID_TOTAL_QUESTIONS", "Total Questions must be a positive number.");
+    if (isNaN(duration) || duration <= 0) return createErrorResponse_("INVALID_DURATION", "Test Duration must be a positive number.");
+    if (isNaN(warnings) || warnings < 0) return createErrorResponse_("INVALID_WARNINGS", "Max Warnings must be 0 or greater.");
+    if (isNaN(marks) || marks <= 0) return createErrorResponse_("INVALID_MARKS", "Marks Per Question must be a positive number.");
+    if (isNaN(neg) || neg < 0) return createErrorResponse_("INVALID_NEGATIVE_MARKING", "Negative Marking cannot be negative.");
     
-    var ss = getSpreadsheet();
-    var sheet = getSheetByNameOrCreate("Settings", ["Setting Name", "Value", "Description"]);
+    var ss = getSpreadsheet_();
+    var sheet = getSheetByNameOrCreate_("Settings", ["Setting Name", "Value", "Description"]);
     
     var data = sheet.getDataRange().getValues();
     var updatedKeys = {};
@@ -205,10 +205,10 @@ function saveAdminSettings(newSettings) {
       }
     }
     
-    logEvent("INFO", "ADMIN", "Admin successfully updated settings configuration.");
-    return createSuccessResponse({ message: "Settings saved successfully." });
+    logEvent_("INFO", "ADMIN", "Admin successfully updated settings configuration.");
+    return createSuccessResponse_({ message: "Settings saved successfully." });
   } catch (e) {
-    logEvent("ERROR", "ADMIN", "saveAdminSettings failed: " + e.message);
-    return createErrorResponse("SAVE_SETTINGS_FAILED", e.message);
+    logEvent_("ERROR", "ADMIN", "saveAdminSettings_ failed: " + e.message);
+    return createErrorResponse_("SAVE_SETTINGS_FAILED", e.message);
   }
 }

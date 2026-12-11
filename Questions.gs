@@ -7,9 +7,9 @@
  * Includes answer keys internally for server-side processing ONLY.
  * @return {Array<Object>} List of full question objects.
  */
-function getFullQuestionBank() {
+function getFullQuestionBank_() {
   try {
-    var rawQuestions = readSheetToObjects("Questions");
+    var rawQuestions = readSheetToObjects_("Questions");
     var activeQuestions = [];
     
     for (var i = 0; i < rawQuestions.length; i++) {
@@ -44,10 +44,10 @@ function getFullQuestionBank() {
       }
     }
     
-    logEvent("INFO", "QUESTIONS", "Loaded " + activeQuestions.length + " active questions from Question Bank.");
+    logEvent_("INFO", "QUESTIONS", "Loaded " + activeQuestions.length + " active questions from Question Bank.");
     return activeQuestions;
   } catch (e) {
-    logEvent("ERROR", "QUESTIONS", "Error loading question bank: " + e.message);
+    logEvent_("ERROR", "QUESTIONS", "Error loading question bank: " + e.message);
     throw new Error("Failed to read questions from Google Sheets: " + e.message);
   }
 }
@@ -57,7 +57,7 @@ function getFullQuestionBank() {
  * @param {Array<Object>} questionArray - Array of question objects with correctAnswer.
  * @return {Array<Object>} Client-safe question array (NO correct answers).
  */
-function getClientSafeQuestions(questionArray) {
+function getClientSafeQuestions_(questionArray) {
   var safeList = [];
   for (var i = 0; i < questionArray.length; i++) {
     var q = questionArray[i];
@@ -82,7 +82,7 @@ function getClientSafeQuestions(questionArray) {
  * @param {Array<*>} array - Array to shuffle.
  * @return {Array<*>} Shuffled array.
  */
-function fisherYatesShuffle(array) {
+function fisherYatesShuffle_(array) {
   var currentIndex = array.length, randomIndex, temporaryValue;
 
   while (currentIndex !== 0) {
@@ -102,29 +102,29 @@ function fisherYatesShuffle(array) {
  * @param {number} requiredCount - Target number of questions to select (e.g. 20).
  * @return {Object} Object containing selected full questions and client-safe questions.
  */
-function selectRandomQuestions(requiredCount) {
-  var fullBank = getFullQuestionBank();
+function selectRandomQuestions_(requiredCount) {
+  var fullBank = getFullQuestionBank_();
   
   if (fullBank.length < requiredCount) {
     var errMessage = "Insufficient active questions in bank. Required: " + requiredCount + ", Available: " + fullBank.length + ".";
-    logEvent("ERROR", "QUESTIONS", errMessage);
+    logEvent_("ERROR", "QUESTIONS", errMessage);
     throw new Error(errMessage);
   }
   
   // Clone bank to prevent mutating global state
   var pool = fullBank.slice(0);
-  fisherYatesShuffle(pool);
+  fisherYatesShuffle_(pool);
   
   // Select first `requiredCount` questions
   var selectedFullQuestions = pool.slice(0, requiredCount);
-  var clientSafeQuestions = getClientSafeQuestions(selectedFullQuestions);
+  var clientSafeQuestions = getClientSafeQuestions_(selectedFullQuestions);
   
   var selectedIds = [];
   for (var i = 0; i < selectedFullQuestions.length; i++) {
     selectedIds.push(selectedFullQuestions[i].id);
   }
   
-  logEvent("INFO", "QUESTIONS", "Successfully selected " + requiredCount + " randomized questions. Question IDs: " + selectedIds.join(", "));
+  logEvent_("INFO", "QUESTIONS", "Successfully selected " + requiredCount + " randomized questions. Question IDs: " + selectedIds.join(", "));
   
   return {
     fullQuestions: selectedFullQuestions,

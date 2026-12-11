@@ -1,0 +1,12 @@
+{
+  "name": "aptitudesphere",
+  "private": true,
+  "description": "Test harness for the Apps Script backend (not deployed; Apps Script uses the .gs/.html files only).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -5,11 +5,11 @@
  */
 
 function setupGoogleSheets() {
-  var ss = getSpreadsheet();
-  logEvent("INFO", "SETUP", "Starting automated Google Sheets initialization...");
+  var ss = getSpreadsheet_();
+  logEvent_("INFO", "SETUP", "Starting automated Google Sheets initialization...");
   
   // 1. Setup Settings Sheet
-  var settingsSheet = getSheetByNameOrCreate("Settings", ["Setting Name", "Value", "Description"]);
+  var settingsSheet = getSheetByNameOrCreate_("Settings", ["Setting Name", "Value", "Description"]);
   if (settingsSheet.getLastRow() <= 1) {
     settingsSheet.appendRow(["Total Questions", 20, "Number of questions randomly selected per attempt"]);
     settingsSheet.appendRow(["Question Bank", 100, "Total pool size of available questions"]);
@@ -17,11 +17,11 @@ function setupGoogleSheets() {
     settingsSheet.appendRow(["Max Warnings", 3, "Maximum tab-switch warnings before auto-submission"]);
     settingsSheet.appendRow(["Marks Per Question", 1, "Marks awarded per correct answer"]);
     settingsSheet.appendRow(["Negative Marking", 0, "Deduction per wrong answer"]);
-    logEvent("INFO", "SETUP", "Populated Settings sheet.");
+    logEvent_("INFO", "SETUP", "Populated Settings sheet.");
   }
   
   // 2. Setup Students Sheet (60 Students)
-  var studentsSheet = getSheetByNameOrCreate("Students", ["Student ID", "Student Name", "Class", "Active"]);
+  var studentsSheet = getSheetByNameOrCreate_("Students", ["Student ID", "Student Name", "Class", "Active"]);
   if (studentsSheet.getLastRow() <= 1) {
     var studentRows = [];
     var sampleNames = [
@@ -44,31 +44,31 @@ function setupGoogleSheets() {
       studentRows.push([sId, sampleNames[s], "TYBSc CS", "TRUE"]);
     }
     studentsSheet.getRange(2, 1, studentRows.length, 4).setValues(studentRows);
-    logEvent("INFO", "SETUP", "Populated 60 sample students in Students sheet.");
+    logEvent_("INFO", "SETUP", "Populated 60 sample students in Students sheet.");
   }
   
   // 3. Setup Questions Sheet (100 Questions)
-  var qSheet = getSheetByNameOrCreate("Questions", [
+  var qSheet = getSheetByNameOrCreate_("Questions", [
     "ID", "Category", "Difficulty", "Question", "Option A", "Option B", "Option C", "Option D", "Correct Answer", "Active"
   ]);
   
   if (qSheet.getLastRow() <= 1) {
-    var qRows = generate100SampleQuestions();
+    var qRows = generate100SampleQuestions_();
     qSheet.getRange(2, 1, qRows.length, 10).setValues(qRows);
-    logEvent("INFO", "SETUP", "Populated 100 sample questions in Questions sheet.");
+    logEvent_("INFO", "SETUP", "Populated 100 sample questions in Questions sheet.");
   }
   
   // 4. Setup Test Sessions Sheet
-  getSheetByNameOrCreate("Test Sessions", [
+  getSheetByNameOrCreate_("Test Sessions", [
     "Session ID", "Student ID", "Start Time", "Selected Question IDs", "Status", "Warning Count", "Submission Reason", "End Time", "Score", "Percentage"
   ]);
   
   // 5. Setup Responses Sheet
-  getSheetByNameOrCreate("Responses", [
+  getSheetByNameOrCreate_("Responses", [
     "Timestamp", "Student ID", "Student Name", "Score", "Total", "Percentage", "Start Time", "End Time", "Warnings", "Status", "Session ID"
   ]);
   
-  logEvent("INFO", "SETUP", "Google Sheets automated initialization complete!");
+  logEvent_("INFO", "SETUP", "Google Sheets automated initialization complete!");
   return "Database successfully initialized with 100 Questions, 60 Students, Settings, Test Sessions, and Responses sheets.";
 }
 
@@ -76,7 +76,7 @@ function setupGoogleSheets() {
  * Generates 100 structured technical sample questions across 4 categories:
  * Networking, Cybersecurity, OS, General Computing.
  */
-function generate100SampleQuestions() {
+function generate100SampleQuestions_() {
   var categories = ["Networking", "Cybersecurity", "Operating Systems", "General Computing"];
   var difficulties = ["Easy", "Medium", "Hard"];
   var questions = [];

@@ -21,8 +21,8 @@ var RESPONSES_HEADERS = [
  * Ensures the Responses sheet exists with correct headers.
  * @return {GoogleAppsScript.Spreadsheet.Sheet} Responses sheet.
  */
-function ensureResponsesSheet() {
-  return getSheetByNameOrCreate("Responses", RESPONSES_HEADERS);
+function ensureResponsesSheet_() {
+  return getSheetByNameOrCreate_("Responses", RESPONSES_HEADERS);
 }
 
 /**
@@ -30,9 +30,9 @@ function ensureResponsesSheet() {
  * Guarantees 1 Session ID = 1 Final Result Row (Blocks duplicate appends).
  * @param {Object} record - Complete evaluation record.
  */
-function saveResponseRecord(record) {
+function saveResponseRecord_(record) {
   try {
-    var sheet = ensureResponsesSheet();
+    var sheet = ensureResponsesSheet_();
     var cleanSessionId = String(record.sessionId).trim();
     
     // Check if row already exists for this Session ID
@@ -41,7 +41,7 @@ function saveResponseRecord(record) {
       var existingData = sheet.getRange(2, 11, lastRow - 1, 1).getValues(); // Column 11 = Session ID
       for (var i = 0; i < existingData.length; i++) {
         if (String(existingData[i][0]).trim() === cleanSessionId) {
-          logEvent("WARN", "RESULTS", "Duplicate result append prevented for Session ID '" + cleanSessionId + "'.");
+          logEvent_("WARN", "RESULTS", "Duplicate result append prevented for Session ID '" + cleanSessionId + "'.");
           return true; // Already saved, exit safely
         }
       }
@@ -64,10 +64,10 @@ function saveResponseRecord(record) {
     ];
     
     sheet.appendRow(row);
-    logEvent("INFO", "RESULTS", "Successfully saved evaluation record for Session '" + cleanSessionId + "', Student '" + record.studentId + "', Score: " + record.score + "/" + record.total);
+    logEvent_("INFO", "RESULTS", "Successfully saved evaluation record for Session '" + cleanSessionId + "', Student '" + record.studentId + "', Score: " + record.score + "/" + record.total);
     return true;
   } catch (e) {
-    logEvent("ERROR", "RESULTS", "Failed to save response record: " + e.message);
+    logEvent_("ERROR", "RESULTS", "Failed to save response record: " + e.message);
     throw new Error("Database write error while saving quiz result: " + e.message);
   }
 }

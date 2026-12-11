@@ -7,7 +7,7 @@
  * @param {*} data - Payload data to return.
  * @return {Object} Standardized success response.
  */
-function createSuccessResponse(data) {
+function createSuccessResponse_(data) {
   return {
     success: true,
     data: data
@@ -20,7 +20,7 @@ function createSuccessResponse(data) {
  * @param {string} message - Human-readable error message.
  * @return {Object} Standardized error response.
  */
-function createErrorResponse(code, message) {
+function createErrorResponse_(code, message) {
   return {
     success: false,
     error: {
@@ -35,7 +35,7 @@ function createErrorResponse(code, message) {
  * Example format: SESSION-8F72K9
  * @return {string} Generated session ID.
  */
-function generateSessionId() {
+function generateSessionId_() {
   var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Removed ambiguous chars like O, 0, I, 1
   var randomStr = "";
   for (var i = 0; i < 6; i++) {
@@ -52,7 +52,7 @@ function generateSessionId() {
  * @param {string} message - Description
  * @param {*} [details] - Optional extra payload/context
  */
-function logEvent(level, category, message, details) {
+function logEvent_(level, category, message, details) {
   var timestamp = new Date().toISOString();
   var logMsg = "[" + timestamp + "] [" + level + "] [" + category + "] " + message;
   if (details) {

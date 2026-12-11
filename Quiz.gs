@@ -12,46 +12,46 @@
  * @param {string} submissionReason - NORMAL, TIME_EXPIRED, or MAX_VIOLATIONS
  * @return {Object} Standardized response containing evaluation result.
  */
-function submitTest(sessionId, studentId, answers, submissionReason) {
+function submitTest_(sessionId, studentId, answers, submissionReason) {
   var lock = LockService.getScriptLock();
   try {
     // Acquire lock for up to 10 seconds to handle concurrent double-clicks or auto-submits
     lock.waitLock(10000);
     
-    logEvent("INFO", "SUBMIT", "Submission attempt received for Session '" + sessionId + "', Student '" + studentId + "', Reason: " + submissionReason);
+    logEvent_("INFO", "SUBMIT", "Submission attempt received for Session '" + sessionId + "', Student '" + studentId + "', Reason: " + submissionReason);
     
     // 1. Validate Parameters
     if (!sessionId || !studentId) {
-      return createErrorResponse("INVALID_PARAMETERS", "Missing Session ID or Student ID.");
+      return createErrorResponse_("INVALID_PARAMETERS", "Missing Session ID or Student ID.");
     }
     
     answers = answers || {};
     submissionReason = submissionReason || "NORMAL";
     
     // 2. Validate Session State
-    var sessionValidation = validateSession(sessionId);
+    var sessionValidation = validateSession_(sessionId);
     var session = sessionValidation.session;
     
     // Strict duplicate submission check
     if (sessionValidation.reason === "ALREADY_SUBMITTED") {
-      logEvent("WARN", "SUBMIT", "Rejected duplicate submission for Session '" + sessionId + "'.");
-      return createErrorResponse("ALREADY_SUBMITTED", "This test session has already been completed and submitted.");
+      logEvent_("WARN", "SUBMIT", "Rejected duplicate submission for Session '" + sessionId + "'.");
+      return createErrorResponse_("ALREADY_SUBMITTED", "This test session has already been completed and submitted.");
     }
     
     if (!session) {
-      logEvent("WARN", "SUBMIT", "Session not found: '" + sessionId + "'.");
-      return createErrorResponse("SESSION_NOT_FOUND", "Test session does not exist or has expired.");
+      logEvent_("WARN", "SUBMIT", "Session not found: '" + sessionId + "'.");
+      return createErrorResponse_("SESSION_NOT_FOUND", "Test session does not exist or has expired.");
     }
     
     // Validate Student Match
     if (session.studentId !== studentId) {
-      logEvent("ERROR", "SUBMIT", "Student ID mismatch. Session student: '" + session.studentId + "', Payload student: '" + studentId + "'.");
-      return createErrorResponse("STUDENT_MISMATCH", "Submission student ID does not match session records.");
+      logEvent_("ERROR", "SUBMIT", "Student ID mismatch. Session student: '" + session.studentId + "', Payload student: '" + studentId + "'.");
+      return createErrorResponse_("STUDENT_MISMATCH", "Submission student ID does not match session records.");
     }
     
     // 3. Load Question Bank & Settings
-    var fullBank = getFullQuestionBank();
-    var settings = getSettings();
+    var fullBank = getFullQuestionBank_();
+    var settings = getSettings_();
     var marksPerQuestion = Number(settings["Marks Per Question"] || 1);
     var negativeMarking = Number(settings["Negative Marking"] || 0);
     var durationMins = Number(settings["Test Duration (minutes)"] || 20);
@@ -64,7 +64,7 @@ function submitTest(sessionId, studentId, answers, submissionReason) {
     var maxAllowedMs = (durationMins * 60 * 1000) + 60000;
     
     if (elapsedMs > maxAllowedMs && submissionReason === "NORMAL") {
-      logEvent("WARN", "SUBMIT", "Submission arrived past duration limit (" + Math.round(elapsedMs/1000) + "s). Status changed to TIME_EXPIRED.");
+      logEvent_("WARN", "SUBMIT", "Submission arrived past duration limit (" + Math.round(elapsedMs/1000) + "s). Status changed to TIME_EXPIRED.");
       submissionReason = "TIME_EXPIRED";
     }
     
@@ -89,7 +89,7 @@ function submitTest(sessionId, studentId, answers, submissionReason) {
       var userSelection = answers[qId];
 
       if (!qObj) {
-        logEvent("WARN", "SUBMIT", "Assigned Question ID '" + qId + "' not found in question bank during evaluation.");
+        logEvent_("WARN", "SUBMIT", "Assigned Question ID '" + qId + "' not found in question bank during evaluation.");
         continue;
       }
 
@@ -100,7 +100,7 @@ function submitTest(sessionId, studentId, answers, submissionReason) {
         unansweredCount++;
       } else {
         // Compare user selection against correct answer
-        isCorrect = checkAnswerCorrectness(userSelection, qObj.correctAnswer, qObj.options);
+        isCorrect = checkAnswerCorrectness_(userSelection, qObj.correctAnswer, qObj.options);
         if (isCorrect) {
           rawScore += marksPerQuestion;
           correctCount++;
@@ -111,7 +111,7 @@ function submitTest(sessionId, studentId, answers, submissionReason) {
       }
 
       // Build a client-facing review row. Safe to expose answer key now: the test is submitted.
-      var correctKey = resolveCorrectOptionKey(qObj.correctAnswer, qObj.options);
+      var correctKey = resolveCorrectOptionKey_(qObj.correctAnswer, qObj.options);
       review.push({
         questionNumber: j + 1,
         questionId: qId,
@@ -138,7 +138,7 @@ function submitTest(sessionId, studentId, answers, submissionReason) {
                      (submissionReason === "MAX_VIOLATIONS" || submissionReason === "VIOLATIONS" ? "Auto Submitted" : "Submitted");
                      
     // Get Student Display Name
-    var studentObj = validateStudent(studentId);
+    var studentObj = validateStudent_(studentId);
     var studentName = studentObj ? studentObj.name : studentId;
     
     // 5. Build Result Record
@@ -161,14 +161,14 @@ function submitTest(sessionId, studentId, answers, submissionReason) {
     };
     
     // 6. Save Result to Responses Sheet
-    saveResponseRecord(resultRecord);
+    saveResponseRecord_(resultRecord);
     
     // 7. Update Session Record Status in Test Sessions Sheet & Cache
-    updateSessionStatus(sessionId, statusText, serverEndTime, rawScore, percentage, session.warningCount || 0, submissionReason);
+    updateSessionStatus_(sessionId, statusText, serverEndTime, rawScore, percentage, session.warningCount || 0, submissionReason);
     
-    logEvent("INFO", "SUBMIT", "Successfully processed submission for Session '" + sessionId + "'. Final Score: " + rawScore + "/" + maxMarks + " (" + percentage + "%).");
+    logEvent_("INFO", "SUBMIT", "Successfully processed submission for Session '" + sessionId + "'. Final Score: " + rawScore + "/" + maxMarks + " (" + percentage + "%).");
     
-    return createSuccessResponse({
+    return createSuccessResponse_({
       sessionId: sessionId,
       studentId: studentId,
       studentName: studentName,
@@ -185,8 +185,8 @@ function submitTest(sessionId, studentId, answers, submissionReason) {
       review: review
     });
   } catch (e) {
-    logEvent("ERROR", "SUBMIT", "Error during submitTest: " + e.message);
-    return createErrorResponse("SUBMIT_FAILED", "An error occurred while evaluating your test: " + e.message);
+    logEvent_("ERROR", "SUBMIT", "Error during submitTest_: " + e.message);
+    return createErrorResponse_("SUBMIT_FAILED", "An error occurred while evaluating your test: " + e.message);
   } finally {
     lock.releaseLock();
   }
@@ -198,7 +198,7 @@ function submitTest(sessionId, studentId, answers, submissionReason) {
  * Accepts "Option A", "A", or the full answer text.
  * @return {string} Canonical option key, or the raw correctAnswer if no match.
  */
-function resolveCorrectOptionKey(correctAnswer, optionsMap) {
+function resolveCorrectOptionKey_(correctAnswer, optionsMap) {
   if (!correctAnswer) return "";
   var raw = String(correctAnswer).trim();
   var upper = raw.toUpperCase();
@@ -225,7 +225,7 @@ function resolveCorrectOptionKey(correctAnswer, optionsMap) {
 /**
  * Helper function to match student choice against answer key robustly.
  */
-function checkAnswerCorrectness(userChoice, correctAnswer, optionsMap) {
+function checkAnswerCorrectness_(userChoice, correctAnswer, optionsMap) {
   if (!userChoice || !correctAnswer) return false;
   
   var cleanUser = String(userChoice).trim().toUpperCase();

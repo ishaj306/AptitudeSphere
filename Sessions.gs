@@ -9,12 +9,12 @@
  * @param {Array<string>} selectedQuestionIds - List of assigned 20 question IDs.
  * @return {Object} Persistent session object.
  */
-function createSessionRecord(studentId, selectedQuestionIds) {
+function createSessionRecord_(studentId, selectedQuestionIds) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(5000); // 5s timeout for concurrent session starts
     
-    var sessionId = generateSessionId();
+    var sessionId = generateSessionId_();
     var startTimeISO = new Date().toISOString();
     var questionIdsStr = selectedQuestionIds.join(",");
     
@@ -34,7 +34,7 @@ function createSessionRecord(studentId, selectedQuestionIds) {
     // Persist session to "Test Sessions" sheet tab
     try {
       var headers = ["Session ID", "Student ID", "Start Time", "Selected Question IDs", "Status", "Warning Count", "Submission Reason", "End Time", "Score", "Percentage"];
-      var sheet = getSheetByNameOrCreate("Test Sessions", headers);
+      var sheet = getSheetByNameOrCreate_("Test Sessions", headers);
       
       sheet.appendRow([
         sessionId,
@@ -49,9 +49,9 @@ function createSessionRecord(studentId, selectedQuestionIds) {
         ""
       ]);
       
-      logEvent("INFO", "SESSIONS", "Created new session record '" + sessionId + "' for student '" + studentId + "'.");
+      logEvent_("INFO", "SESSIONS", "Created new session record '" + sessionId + "' for student '" + studentId + "'.");
     } catch (e) {
-      logEvent("WARN", "SESSIONS", "Failed to persist session to sheet: " + e.message + ". Falling back to Cache.");
+      logEvent_("WARN", "SESSIONS", "Failed to persist session to sheet: " + e.message + ". Falling back to Cache.");
     }
     
     // Cache for 2 hours (7200 seconds)
@@ -59,12 +59,12 @@ function createSessionRecord(studentId, selectedQuestionIds) {
       var cache = CacheService.getScriptCache();
       cache.put("SESSION_" + sessionId, JSON.stringify(sessionObj), 7200);
     } catch (e) {
-      logEvent("WARN", "SESSIONS", "Failed to cache session: " + e.message);
+      logEvent_("WARN", "SESSIONS", "Failed to cache session: " + e.message);
     }
     
     return sessionObj;
   } catch (e) {
-    logEvent("ERROR", "SESSIONS", "Error creating session record: " + e.message);
+    logEvent_("ERROR", "SESSIONS", "Error creating session record: " + e.message);
     throw new Error("Unable to initialize test session due to backend concurrency lock. Please try again.");
   } finally {
     lock.releaseLock();
@@ -76,7 +76,7 @@ function createSessionRecord(studentId, selectedQuestionIds) {
  * @param {string} sessionId - Session ID string.
  * @return {Object|null} Session object or null.
  */
-function getSessionRecord(sessionId) {
+function getSessionRecord_(sessionId) {
   if (!sessionId) return null;
   
   var cleanId = String(sessionId).trim();
@@ -89,12 +89,12 @@ function getSessionRecord(sessionId) {
       return JSON.parse(cachedJson);
     }
   } catch (e) {
-    logEvent("WARN", "SESSIONS", "Cache lookup error: " + e.message);
+    logEvent_("WARN", "SESSIONS", "Cache lookup error: " + e.message);
   }
   
   // 2. Sheet Fallback
   try {
-    var sessions = readSheetToObjects("Test Sessions");
+    var sessions = readSheetToObjects_("Test Sessions");
     for (var i = 0; i < sessions.length; i++) {
       var s = sessions[i];
       var sId = String(s["Session ID"] || "").trim();
@@ -116,7 +116,7 @@ function getSessionRecord(sessionId) {
       }
     }
   } catch (e) {
-    logEvent("ERROR", "SESSIONS", "Sheet session lookup error: " + e.message);
+    logEvent_("ERROR", "SESSIONS", "Sheet session lookup error: " + e.message);
   }
   
   return null;
@@ -125,17 +125,17 @@ function getSessionRecord(sessionId) {
 /**
  * Updates an existing session with lock safety. Rejects invalid state regressions.
  */
-function updateSessionStatus(sessionId, status, endISO, score, percentage, warningCount, submissionReason) {
+function updateSessionStatus_(sessionId, status, endISO, score, percentage, warningCount, submissionReason) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(5000);
     
-    var sessionObj = getSessionRecord(sessionId);
+    var sessionObj = getSessionRecord_(sessionId);
     if (!sessionObj) return;
     
     // Prevent state regression: once completed, status cannot return to IN_PROGRESS
     if (sessionObj.status === "SUBMITTED" || sessionObj.status === "AUTO_SUBMITTED" || sessionObj.status === "TIME_EXPIRED") {
-      logEvent("WARN", "SESSIONS", "Attempted state regression on completed session '" + sessionId + "'. Current: " + sessionObj.status + ", Target: " + status);
+      logEvent_("WARN", "SESSIONS", "Attempted state regression on completed session '" + sessionId + "'. Current: " + sessionObj.status + ", Target: " + status);
       return;
     }
     
@@ -151,12 +151,12 @@ function updateSessionStatus(sessionId, status, endISO, score, percentage, warni
       var cache = CacheService.getScriptCache();
       cache.put("SESSION_" + sessionId, JSON.stringify(sessionObj), 7200);
     } catch (e) {
-      logEvent("WARN", "SESSIONS", "Failed to update cache for session " + sessionId);
+      logEvent_("WARN", "SESSIONS", "Failed to update cache for session " + sessionId);
     }
     
     // Update Sheet row
     try {
-      var ss = getSpreadsheet();
+      var ss = getSpreadsheet_();
       var sheet = ss.getSheetByName("Test Sessions");
       if (sheet) {
         var data = sheet.getDataRange().getValues();
@@ -173,10 +173,10 @@ function updateSessionStatus(sessionId, status, endISO, score, percentage, warni
         }
       }
     } catch (e) {
-      logEvent("WARN", "SESSIONS", "Failed to update session row in sheet: " + e.message);
+      logEvent_("WARN", "SESSIONS", "Failed to update session row in sheet: " + e.message);
     }
   } catch (e) {
-    logEvent("ERROR", "SESSIONS", "Error in updateSessionStatus: " + e.message);
+    logEvent_("ERROR", "SESSIONS", "Error in updateSessionStatus_: " + e.message);
   } finally {
     lock.releaseLock();
   }
@@ -185,18 +185,18 @@ function updateSessionStatus(sessionId, status, endISO, score, percentage, warni
 /**
  * Thread-safe backend violation recording function.
  */
-function recordViolationRecord(sessionId) {
+function recordViolationRecord_(sessionId) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(5000);
     
-    var session = getSessionRecord(sessionId);
+    var session = getSessionRecord_(sessionId);
     if (!session) {
-      return createErrorResponse("SESSION_NOT_FOUND", "Session ID not found.");
+      return createErrorResponse_("SESSION_NOT_FOUND", "Session ID not found.");
     }
     
     if (session.status === "SUBMITTED" || session.status === "AUTO_SUBMITTED" || session.status === "TIME_EXPIRED") {
-      return createSuccessResponse({
+      return createSuccessResponse_({
         warningCount: session.warningCount || 0,
         maxWarnings: 3,
         shouldAutoSubmit: true,
@@ -204,7 +204,7 @@ function recordViolationRecord(sessionId) {
       });
     }
     
-    var settings = getSettings();
+    var settings = getSettings_();
     var maxWarnings = Number(settings["Max Warnings"] || 3);
     
     var newCount = (session.warningCount || 0) + 1;
@@ -216,11 +216,11 @@ function recordViolationRecord(sessionId) {
       session.submissionReason = "MAX_VIOLATIONS";
     }
     
-    updateSessionStatus(sessionId, session.status, session.endTime || "", session.score, session.percentage, newCount, session.submissionReason);
+    updateSessionStatus_(sessionId, session.status, session.endTime || "", session.score, session.percentage, newCount, session.submissionReason);
     
-    logEvent("INFO", "PROCTOR", "Recorded violation for Session '" + sessionId + "'. New Count: " + newCount + "/" + maxWarnings + ". Should Auto-Submit: " + shouldAutoSubmit);
+    logEvent_("INFO", "PROCTOR", "Recorded violation for Session '" + sessionId + "'. New Count: " + newCount + "/" + maxWarnings + ". Should Auto-Submit: " + shouldAutoSubmit);
     
-    return createSuccessResponse({
+    return createSuccessResponse_({
       sessionId: sessionId,
       warningCount: newCount,
       maxWarnings: maxWarnings,
@@ -228,8 +228,8 @@ function recordViolationRecord(sessionId) {
       sessionActive: !shouldAutoSubmit
     });
   } catch (e) {
-    logEvent("ERROR", "PROCTOR", "Error in recordViolationRecord: " + e.message);
-    return createErrorResponse("VIOLATION_RECORD_FAILED", e.message);
+    logEvent_("ERROR", "PROCTOR", "Error in recordViolationRecord_: " + e.message);
+    return createErrorResponse_("VIOLATION_RECORD_FAILED", e.message);
   } finally {
     lock.releaseLock();
   }
@@ -238,8 +238,8 @@ function recordViolationRecord(sessionId) {
 /**
  * Validates a session's integrity, existence, student ownership, and expiration status.
  */
-function validateSession(sessionId) {
-  var session = getSessionRecord(sessionId);
+function validateSession_(sessionId) {
+  var session = getSessionRecord_(sessionId);
   
   if (!session) {
     return {
@@ -259,7 +259,7 @@ function validateSession(sessionId) {
   }
   
   // Time limit validation against server start time
-  var settings = getSettings();
+  var settings = getSettings_();
   var durationMins = Number(settings["Test Duration (minutes)"] || 20);
   var allowedMs = (durationMins * 60 * 1000) + 60000; // 60s grace period for latency
   

@@ -7,7 +7,7 @@ var SPREADSHEET_NAME = "Online Quiz System";
 /**
  * Returns the target Google Spreadsheet instance.
  */
-function getSpreadsheet() {
+function getSpreadsheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (ss) {
     return ss;
@@ -19,7 +19,7 @@ function getSpreadsheet() {
     try {
       return SpreadsheetApp.openById(sheetId);
     } catch (e) {
-      logEvent("WARN", "CONFIG", "Failed to open spreadsheet by ScriptProperty ID: " + e.message);
+      logEvent_("WARN", "CONFIG", "Failed to open spreadsheet by ScriptProperty ID: " + e.message);
     }
   }
   
@@ -48,19 +48,19 @@ var DEFAULT_SETTINGS = {
  * Reads settings dynamically from the Settings sheet and performs pre-flight validation.
  * @return {Object} Key-value map of validated configuration settings.
  */
-function getSettings() {
+function getSettings_() {
   try {
-    var ss = getSpreadsheet();
+    var ss = getSpreadsheet_();
     var sheet = ss.getSheetByName("Settings");
     
     if (!sheet) {
-      logEvent("WARN", "CONFIG", "Settings sheet missing. Returning default configuration.");
+      logEvent_("WARN", "CONFIG", "Settings sheet missing. Returning default configuration.");
       return DEFAULT_SETTINGS;
     }
     
     var data = sheet.getDataRange().getValues();
     if (data.length < 2) {
-      logEvent("WARN", "CONFIG", "Settings sheet empty. Returning default configuration.");
+      logEvent_("WARN", "CONFIG", "Settings sheet empty. Returning default configuration.");
       return DEFAULT_SETTINGS;
     }
     
@@ -81,7 +81,7 @@ function getSettings() {
     for (var j = 0; j < requiredKeys.length; j++) {
       var reqKey = requiredKeys[j];
       if (settingsMap[reqKey] === undefined || settingsMap[reqKey] === null || isNaN(settingsMap[reqKey])) {
-        logEvent("WARN", "CONFIG", "Missing or invalid setting '" + reqKey + "'. Using default value: " + DEFAULT_SETTINGS[reqKey]);
+        logEvent_("WARN", "CONFIG", "Missing or invalid setting '" + reqKey + "'. Using default value: " + DEFAULT_SETTINGS[reqKey]);
         settingsMap[reqKey] = DEFAULT_SETTINGS[reqKey];
       }
     }
@@ -94,7 +94,7 @@ function getSettings() {
     
     return settingsMap;
   } catch (e) {
-    logEvent("ERROR", "CONFIG", "Error reading Settings sheet: " + e.message);
+    logEvent_("ERROR", "CONFIG", "Error reading Settings sheet: " + e.message);
     throw new Error("Failed to load settings configuration: " + e.message);
   }
 }
